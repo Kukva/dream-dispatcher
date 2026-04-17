@@ -1,0 +1,92 @@
+[
+  {
+    "id": "dream_001",
+    "name": "Полёт над городом",
+    "tags": ["свобода", "радость", "уверенность", "обретение"],
+    "quality": "normal",
+    "buggy": false,
+    "special_control": false,
+    "description": "Тёплый ветер, огни внизу, полная тишина"
+  },
+  {
+    "id": "dream_002",
+    "name": "Уютный дом в снегу",
+    "tags": ["тепло", "безопасность", "дом", "покой"],
+    "quality": "normal",
+    "buggy": false,
+    "special_control": false,
+    "description": "Камин, горячий чай, метель за окном"
+  },
+  {
+    "id": "dream_003",
+    "name": "Марафон победителя",
+    "tags": ["победа", "скорость", "уверенность", "успех"],
+    "quality": "normal",
+    "buggy": false,
+    "special_control": false,
+    "description": "Финишная лента, рёв толпы, медаль на шее"
+  },
+  {
+    "id": "dream_004",
+    "name": "Галерея живых картин",
+    "tags": ["творчество", "цвет", "свобода", "обретение"],
+    "quality": "normal",
+    "buggy": false,
+    "special_control": false,
+    "description": "Картины оживают и приглашают войти"
+  },
+  {
+    "id": "dream_005",
+    "name": "Старый фотоальбом",
+    "tags": ["память", "тепло", "радость"],
+    "quality": "normal",
+    "buggy": false,
+    "special_control": false,
+    "description": "Детские фотографии, знакомые лица, летний день"
+  },
+  {
+    "id": "dream_006",
+    "name": "Подводный город",
+    "tags": ["приключение", "открытие", "свобода", "радость"],
+    "quality": "normal",
+    "buggy": false,
+    "special_control": false,
+    "description": "Светящиеся медузы, безмолвные руины, ощущение тайны"
+  },
+  {
+    "id": "dream_007",
+    "name": "Пустой офис в 3 ночи",
+    "tags": ["тревога", "одиночество", "давление"],
+    "quality": "normal",
+    "buggy": false,
+    "special_control": false,
+    "description": "Мигающий экран, непрочитанные письма, тикающие часы"
+  },
+  {
+    "id": "dream_008",
+    "name": "Глючный архив",
+    "tags": ["память", "обретение", "тепло"],
+    "quality": "buggy",
+    "buggy": true,
+    "special_control": false,
+    "description": "Данные повреждены. Результат непредсказуем."
+  },
+  {
+    "id": "dream_009",
+    "name": "Сломанный полёт",
+    "tags": ["свобода", "уверенность"],
+    "quality": "buggy",
+    "buggy": true,
+    "special_control": false,
+    "description": "Что-то пошло не так. Система нестабильна."
+  },
+  {
+    "id": "dream_010",
+    "name": "Сон под контролем",
+    "tags": ["покой", "безопасность", "тишина"],
+    "quality": "special",
+    "buggy": false,
+    "special_control": true,
+    "description": "Особый протокол. Использовать осторожно."
+  }
+]

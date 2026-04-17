@@ -1,0 +1,98 @@
+[
+  {
+    "id": "client_001",
+    "name": "Маша",
+    "age": 34,
+    "description": "Боится провала перед важным отчётом на работе",
+    "tags_preferred": ["уверенность", "успех", "обретение"],
+    "tags_forbidden": ["провал", "тревога", "потеря"],
+    "vip": false,
+    "personal_timer": null,
+    "appears_on_nights": [1, 3, 6],
+    "portrait": "client_masha"
+  },
+  {
+    "id": "client_002",
+    "name": "Коля",
+    "age": 19,
+    "description": "Скучает по дому, первый год в большом городе",
+    "tags_preferred": ["дом", "тепло", "память"],
+    "tags_forbidden": ["одиночество", "пустота"],
+    "vip": false,
+    "personal_timer": null,
+    "appears_on_nights": [1, 4],
+    "portrait": "client_kolya"
+  },
+  {
+    "id": "client_003",
+    "name": "Тамара",
+    "age": 58,
+    "description": "VIP. Требует только спокойных снов, никакого лишнего шума",
+    "tags_preferred": ["покой", "тишина", "безопасность"],
+    "tags_forbidden": ["скорость", "шум", "тревога", "риск"],
+    "vip": true,
+    "personal_timer": 45,
+    "appears_on_nights": [2, 5, 7],
+    "portrait": "client_tamara"
+  },
+  {
+    "id": "client_004",
+    "name": "Женя",
+    "age": 27,
+    "description": "Спортсмен, мечтает о победе на соревнованиях",
+    "tags_preferred": ["победа", "скорость", "сила", "успех"],
+    "tags_forbidden": ["провал", "усталость"],
+    "vip": false,
+    "personal_timer": null,
+    "appears_on_nights": [1, 2, 5],
+    "portrait": "client_zhenya"
+  },
+  {
+    "id": "client_005",
+    "name": "Лиза",
+    "age": 41,
+    "description": "Художница в творческом кризисе, ищет вдохновения",
+    "tags_preferred": ["творчество", "свобода", "цвет", "обретение"],
+    "tags_forbidden": ["серость", "пустота"],
+    "vip": false,
+    "personal_timer": null,
+    "appears_on_nights": [2, 4, 6],
+    "portrait": "client_liza"
+  },
+  {
+    "id": "client_006",
+    "name": "Дима",
+    "age": 31,
+    "description": "Страдает от ночных кошмаров о дедлайнах и работе",
+    "tags_preferred": ["покой", "безопасность", "тепло"],
+    "tags_forbidden": ["тревога", "давление", "провал"],
+    "vip": false,
+    "personal_timer": null,
+    "appears_on_nights": [3, 5, 8],
+    "portrait": "client_dima"
+  },
+  {
+    "id": "client_007",
+    "name": "Рита",
+    "age": 22,
+    "description": "VIP. Молодой исследователь, жаждет новых открытий",
+    "tags_preferred": ["приключение", "свобода", "открытие", "радость"],
+    "tags_forbidden": ["скука", "тишина"],
+    "vip": true,
+    "personal_timer": 30,
+    "appears_on_nights": [3, 6, 9],
+    "portrait": "client_rita"
+  },
+  {
+    "id": "client_008",
+    "name": "Фёдор",
+    "age": 67,
+    "description": "Тоскует по молодости, хочет снова почувствовать себя живым",
+    "tags_preferred": ["память", "радость", "тепло", "обретение"],
+    "tags_forbidden": ["потеря", "пустота"],
+    "vip": false,
+    "personal_timer": null,
+    "appears_on_nights": [4, 7, 9],
+    "portrait": "client_fedor"
+  }
+]

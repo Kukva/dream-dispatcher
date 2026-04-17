@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dream Dispatcher — Диспетчер Снов</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Mono:wght@400;700&display=swap');
+
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #0d1117;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      display: block;
+      image-rendering: pixelated;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Phaser 3 -->
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+
+  <!-- Systems -->
+  <script src="systems/SaveSystem.js"></script>
+  <script src="systems/MatchingEngine.js"></script>
+
+  <!-- Scenes -->
+  <script src="scenes/BootScene.js"></script>
+  <script src="scenes/MainMenuScene.js"></script>
+  <script src="scenes/DialogueScene.js"></script>
+  <script src="scenes/GameScene.js"></script>
+  <script src="scenes/NightSummaryScene.js"></script>
+  <script src="scenes/GameOverScene.js"></script>
+
+  <!-- Entry point -->
+  <script src="main.js"></script>
+
+</body>
+</html>
