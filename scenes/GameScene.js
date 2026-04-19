@@ -14,6 +14,9 @@ class GameScene extends Phaser.Scene {
     this.dreamContainers = [];
     this.pendingClients = [];
     this.availableDreams = [];
+    this.nightLog = [];
+    this.adminSpeedMult = 1;
+    this.adminVisible = window.__adminMode || false;
   }
 
   create() {
@@ -25,7 +28,7 @@ class GameScene extends Phaser.Scene {
       nightClients = Phaser.Utils.Array.Shuffle([...allClients]).slice(0, 4);
     }
     this.pendingClients = nightClients.slice(0, 5);
-    this.availableDreams = Phaser.Utils.Array.Shuffle([...allDreams]).slice(0, 6);
+    this.availableDreams = this.buildAvailableDreams(this.pendingClients, allDreams);
 
     this.createBackground();
     this.createHUD();
@@ -34,6 +37,9 @@ class GameScene extends Phaser.Scene {
     this.createBottomPanel();
     this.setupDragHandlers();
     this.setupESC();
+    this.createAdminPanel();
+    this.adminPanel.setVisible(this.adminVisible);
+    this.setupAdminTrigger();
     this.startNightTimer();
 
     this.cameras.main.fadeIn(400);
@@ -243,12 +249,41 @@ class GameScene extends Phaser.Scene {
       const prev = this.clientContainers[this.selectedClientIndex];
       if (prev && prev.active) this.recolorClientBorder(prev, CW, CH, 'normal');
     }
+    this.clearDreamHints();
     this.selectedClientIndex = index;
     const cur = this.clientContainers[index];
     if (cur && cur.active) {
       this.recolorClientBorder(cur, CW, CH, 'selected');
       this.updateBottomPanel(this.pendingClients[index]);
+      if (this.adminVisible) this.highlightDreamsForClient(this.pendingClients[index]);
     }
+  }
+
+  highlightDreamsForClient(client) {
+    const DW = 385, DH = 155;
+    this.dreamContainers.forEach(dc => {
+      if (!dc || !dc.active) return;
+      const dream = dc.__dreamData;
+      const hg = dc.__hintGfx;
+      if (!dream || !hg) return;
+      hg.clear();
+      if (dream.buggy) return;
+      const score = MatchingEngine.calculate(client, dream);
+      const result = MatchingEngine.result(score);
+      if (result === 'excellent') {
+        hg.lineStyle(2, 0x4caf82, 1);
+        hg.strokeRect(-DW / 2, -DH / 2, DW, DH);
+      } else if (result === 'ok') {
+        hg.lineStyle(2, 0xe8a838, 1);
+        hg.strokeRect(-DW / 2, -DH / 2, DW, DH);
+      }
+    });
+  }
+
+  clearDreamHints() {
+    this.dreamContainers.forEach(dc => {
+      if (dc && dc.active && dc.__hintGfx) dc.__hintGfx.clear();
+    });
   }
 
   // ── DREAM CARDS ────────────────────────────────────────
@@ -287,6 +322,9 @@ class GameScene extends Phaser.Scene {
     this.drawCardBg(bg, w, h, false, false);
     container.__bg = bg;
 
+    const hintGfx = this.add.graphics();
+    container.__hintGfx = hintGfx;
+
     const nameLabel = this.add.text(-w / 2 + 12, -h / 2 + 12, dream.name, {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: fs(14),
@@ -312,7 +350,7 @@ class GameScene extends Phaser.Scene {
       resolution: RESOLUTION
     });
 
-    container.add([bg, nameLabel, tagLabel, descLabel]);
+    container.add([bg, hintGfx, nameLabel, tagLabel, descLabel]);
 
     if (dream.buggy) {
       const bugLabel = this.add.text(-w / 2 + 12, h / 2 - 18, '⚠ ГЛЮЧНЫЙ', {
@@ -398,9 +436,22 @@ class GameScene extends Phaser.Scene {
     const dream = dreamContainer.__dreamData;
     if (!client || !dream) return;
 
-    const score = MatchingEngine.calculate(client, dream);
+    const score  = MatchingEngine.calculate(client, dream);
     const result = MatchingEngine.result(score);
     const points = MatchingEngine.pointsForResult(result);
+
+    // Лучший альтернативный сон — находим до того, как этот сон уничтожается
+    const bestDreamName = result === 'fail'
+      ? this.findBestDreamFor(client, dream)
+      : null;
+
+    this.nightLog.push({
+      clientName:    client.name,
+      dreamName:     dream.name,
+      result,
+      score,
+      bestDreamName
+    });
 
     this.stats.total++;
     this.stats[result]++;
@@ -439,7 +490,7 @@ class GameScene extends Phaser.Scene {
           clientContainer.destroy();
           this.clientContainers[clientIndex] = null;
           if (this.consecutivePenalties >= 3 && !this.isEnding) {
-            this.triggerGameOver();
+            this.triggerGameOver('penalties');
           } else {
             this.checkAllServed();
           }
@@ -471,6 +522,7 @@ class GameScene extends Phaser.Scene {
     }
 
     this.selectedClientIndex = -1;
+    this.clearDreamHints();
     this.clearBottomPanel();
   }
 
@@ -499,6 +551,33 @@ class GameScene extends Phaser.Scene {
     if (remaining.length === 0) {
       this.time.delayedCall(300, () => this.endNight());
     }
+  }
+
+  _addUnservedToLog() {
+    this.clientContainers.forEach((cc, i) => {
+      if (!cc || !cc.active) return;
+      const client = this.pendingClients[i];
+      if (!client) return;
+      this.nightLog.push({
+        clientName:   client.name,
+        dreamName:    null,
+        result:       'skipped',
+        score:        null,
+        bestDreamName: this.findBestDreamFor(client, null)
+      });
+    });
+  }
+
+  findBestDreamFor(client, excludeDream) {
+    let bestName = null, bestScore = -Infinity;
+    this.dreamContainers.forEach(dc => {
+      if (!dc || !dc.active) return;
+      const d = dc.__dreamData;
+      if (!d || d === excludeDream || d.buggy) return;
+      const s = MatchingEngine.calculate(client, d);
+      if (s > bestScore) { bestScore = s; bestName = d.name; }
+    });
+    return bestName;
   }
 
   // ── BOTTOM PANEL ───────────────────────────────────────
@@ -580,7 +659,7 @@ class GameScene extends Phaser.Scene {
   }
 
   tickTimer() {
-    this.timeLeft = Math.max(0, this.timeLeft - 1);
+    this.timeLeft = Math.max(0, this.timeLeft - this.adminSpeedMult);
     this.updateTimerDisplay();
     if (this.timeLeft <= 0) this.endNight();
   }
@@ -597,13 +676,16 @@ class GameScene extends Phaser.Scene {
 
   endNight() {
     if (this.isEnding) return;
-    this.isEnding = true;
-    if (this.nightTimer) this.nightTimer.remove();
+    if (this.nightTimer) { this.nightTimer.remove(); this.nightTimer = null; }
 
-    if (this.stats.total === 0) {
-      this.triggerGameOver();
+    const hasUnserved = this.clientContainers.some(cc => cc && cc.active);
+    if (hasUnserved) {
+      this.triggerGameOver('timer');
       return;
     }
+
+    this.isEnding = true;
+    this._addUnservedToLog();
 
     const existingSave = SaveSystem.load() || SaveSystem.defaultSave();
     SaveSystem.save({
@@ -616,21 +698,208 @@ class GameScene extends Phaser.Scene {
     this.cameras.main.fadeOut(500);
     this.cameras.main.once('camerafadeoutcomplete', () => {
       this.scene.start('NightSummaryScene', {
-        night: this.night,
-        score: this.totalScore,
-        stats: { ...this.stats }
+        night:    this.night,
+        score:    this.totalScore,
+        stats:    { ...this.stats },
+        nightLog: [...this.nightLog]
       });
     });
   }
 
-  triggerGameOver() {
+  triggerGameOver(reason = 'penalties') {
     if (this.isEnding) return;
     this.isEnding = true;
-    if (this.nightTimer) this.nightTimer.remove();
+    if (this.nightTimer) { this.nightTimer.remove(); this.nightTimer = null; }
+    this._addUnservedToLog();
 
     this.cameras.main.fadeOut(500);
     this.cameras.main.once('camerafadeoutcomplete', () => {
-      this.scene.start('GameOverScene', { night: this.night, score: this.totalScore });
+      this.scene.start('GameOverScene', {
+        night:    this.night,
+        score:    this.totalScore,
+        nightLog: [...this.nightLog],
+        reason,
+        stats:    { ...this.stats }
+      });
     });
+  }
+
+  // ── ADMIN MODE ─────────────────────────────────────────
+
+  createAdminPanel() {
+    // Все координаты — локальные относительно контейнера
+    const PAW = 398, PAH = 52;
+    const INIT_X = 812, INIT_Y = 4;
+
+    const panel = this.add.container(INIT_X, INIT_Y);
+    panel.setDepth(50).setVisible(false);
+
+    const bg = this.add.graphics();
+    bg.fillStyle(0x05080f, 0.98);
+    bg.fillRect(0, 0, PAW, PAH);
+    bg.lineStyle(1, 0xc94f4f);
+    bg.strokeRect(0, 0, PAW, PAH);
+    panel.add(bg);
+
+    const TY = 17;
+
+    panel.add(this.add.text(8, TY, '⚙', {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: '14px', color: '#c94f4f', resolution: RESOLUTION
+    }));
+
+    const makeBtn = (lx, label, onClick) => {
+      const t = this.add.text(lx, TY, label, {
+        fontFamily: "'IBM Plex Mono', monospace",
+        fontSize: '11px',
+        color: '#7a8599',
+        resolution: RESOLUTION
+      }).setInteractive({ useHandCursor: true });
+      t.on('pointerover', () => t.setColor('#e8a838'));
+      t.on('pointerout',  () => t.setColor('#7a8599'));
+      t.on('pointerdown', onClick);
+      panel.add(t);
+      return t;
+    };
+
+    makeBtn(34,  '[ТАЙМЕР→0]',    () => { if (!this.isEnding) this.timeLeft = 1; });
+    makeBtn(140, '[НОЧЬ✓]',       () => { if (!this.isEnding) this.adminSkipNight(); });
+    this.adminSpeedLabel = makeBtn(218, '[СКОРОСТЬ: 1x]', () => this.toggleAdminSpeed());
+
+    // Иконка-подсказка что панель можно двигать
+    panel.add(this.add.text(PAW - 8, TY, '⠿', {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: '16px', color: '#2e4057', resolution: RESOLUTION
+    }).setOrigin(1, 0));
+
+    this.adminPanel = panel;
+    this._adminPAW = PAW;
+    this._adminPAH = PAH;
+  }
+
+  setupAdminTrigger() {
+    const zone = this.add.zone(20, 700, 40, 40).setInteractive();
+    zone.on('pointerdown', () => this.toggleAdminMode());
+
+    this.input.keyboard.on('keydown-D', (e) => {
+      if (e.ctrlKey && e.shiftKey) this.toggleAdminMode();
+    });
+
+    // Ручной drag панели через события сцены (не через Phaser setDraggable —
+    // оно не работает надёжно с интерактивными детьми внутри Container)
+    const PAW = this._adminPAW, PAH = this._adminPAH;
+    let pending = false, dragging = false;
+    let startX = 0, startY = 0, ox = 0, oy = 0;
+
+    this.input.on('pointerdown', (ptr) => {
+      if (!this.adminVisible) return;
+      const p = this.adminPanel;
+      const lx = ptr.x - p.x;
+      const ly = ptr.y - p.y;
+      if (lx >= 0 && lx <= PAW && ly >= 0 && ly <= PAH) {
+        pending = true;
+        startX = ptr.x;
+        startY = ptr.y;
+        ox = p.x - ptr.x;
+        oy = p.y - ptr.y;
+      }
+    });
+
+    this.input.on('pointermove', (ptr) => {
+      if (pending && !dragging) {
+        if (Math.abs(ptr.x - startX) > 6 || Math.abs(ptr.y - startY) > 6) {
+          dragging = true;
+          pending = false;
+          this.adminPanel.setDepth(60);
+        }
+      }
+      if (dragging) {
+        this.adminPanel.x = Phaser.Math.Clamp(ptr.x + ox, 0, 1280 - PAW);
+        this.adminPanel.y = Phaser.Math.Clamp(ptr.y + oy, 0, 720 - PAH);
+      }
+    });
+
+    this.input.on('pointerup', () => {
+      pending = false;
+      if (dragging) {
+        dragging = false;
+        this.adminPanel.setDepth(50);
+      }
+    });
+  }
+
+  toggleAdminMode() {
+    this.adminVisible = !this.adminVisible;
+    window.__adminMode = this.adminVisible;
+    this.adminPanel.setVisible(this.adminVisible);
+    if (this.adminVisible && this.selectedClientIndex >= 0) {
+      const client = this.pendingClients[this.selectedClientIndex];
+      if (client) this.highlightDreamsForClient(client);
+    } else {
+      this.clearDreamHints();
+    }
+  }
+
+  adminSkipNight() {
+    if (this.isEnding) return;
+    this.clientContainers.forEach((cc, i) => {
+      if (!cc || !cc.active) return;
+      const client = this.pendingClients[i];
+      if (!client) return;
+      this.nightLog.push({
+        clientName:   client.name,
+        dreamName:    '(ADMIN)',
+        result:       'excellent',
+        score:        30,
+        bestDreamName: null
+      });
+      this.stats.total++;
+      this.stats.excellent++;
+      this.totalScore += MatchingEngine.pointsForResult('excellent');
+      cc.destroy();
+      this.clientContainers[i] = null;
+    });
+    this.scoreText.setText(`ОЧКИ: ${this.totalScore}`);
+    this.endNight();
+  }
+
+  toggleAdminSpeed() {
+    const speeds = [1, 2, 5];
+    const idx = speeds.indexOf(this.adminSpeedMult);
+    this.adminSpeedMult = speeds[(idx + 1) % speeds.length];
+    if (this.adminSpeedLabel) {
+      this.adminSpeedLabel.setText(`[СКОРОСТЬ: ${this.adminSpeedMult}x]`);
+    }
+  }
+
+  // ── DREAM SELECTION ────────────────────────────────────
+
+  buildAvailableDreams(clients, allDreams, maxSlots = 6) {
+    const nonBuggy = allDreams.filter(d => !d.buggy);
+    const guaranteed = new Set();
+
+    for (const client of clients) {
+      let topEx = null, topExScore = -Infinity;
+      let topOk = null, topOkScore = -Infinity;
+
+      for (const dream of nonBuggy) {
+        const s = MatchingEngine.calculate(client, dream);
+        const r = MatchingEngine.result(s);
+        if (r === 'excellent' && s > topExScore) { topExScore = s; topEx = dream; }
+        if (r === 'ok'        && s > topOkScore) { topOkScore = s; topOk = dream; }
+      }
+
+      if (topEx) guaranteed.add(topEx);
+      if (topOk) guaranteed.add(topOk);
+    }
+
+    const pool = [...guaranteed];
+    const extras = Phaser.Utils.Array.Shuffle(allDreams.filter(d => !guaranteed.has(d)));
+    for (const d of extras) {
+      if (pool.length >= maxSlots) break;
+      pool.push(d);
+    }
+
+    return Phaser.Utils.Array.Shuffle(pool);
   }
 }

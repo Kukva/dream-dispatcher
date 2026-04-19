@@ -88,5 +88,23 @@
     "buggy": false,
     "special_control": true,
     "description": "Особый протокол. Использовать осторожно."
+  },
+  {
+    "id": "dream_011",
+    "name": "Ночная пробежка",
+    "tags": ["скорость", "воля", "ритм"],
+    "quality": "normal",
+    "buggy": false,
+    "special_control": false,
+    "description": "Пустой парк, дыхание в такт, земля пружинит под ногами"
+  },
+  {
+    "id": "dream_012",
+    "name": "Воскресное утро",
+    "tags": ["тепло", "тишина"],
+    "quality": "normal",
+    "buggy": false,
+    "special_control": false,
+    "description": "Солнце через шторы, запах кофе, никаких планов"
   }
 ]
