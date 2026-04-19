@@ -16,6 +16,24 @@ class SaveSystem {
     return !!localStorage.getItem('dream_dispatcher_save');
   }
 
+  static saveSettings(data) {
+    localStorage.setItem('dream_dispatcher_settings', JSON.stringify(data));
+  }
+
+  static loadSettings() {
+    const VALID_FONT_SIZE = ['обычный', 'крупный'];
+    const defaults = { fontSize: 'обычный', animEnabled: true };
+
+    const raw = localStorage.getItem('dream_dispatcher_settings');
+    if (!raw) return { ...defaults };
+
+    const saved = JSON.parse(raw);
+    return {
+      fontSize:    VALID_FONT_SIZE.includes(saved.fontSize) ? saved.fontSize : defaults.fontSize,
+      animEnabled: typeof saved.animEnabled === 'boolean'   ? saved.animEnabled : defaults.animEnabled
+    };
+  }
+
   static defaultSave(night = 1) {
     return {
       current_night: night,

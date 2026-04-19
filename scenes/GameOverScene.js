@@ -12,7 +12,6 @@ class GameOverScene extends Phaser.Scene {
     const W = 1280, H = 720;
     this.add.rectangle(W / 2, H / 2, W, H, 0x0d1117);
 
-    // Red accent line at top
     const accentGfx = this.add.graphics();
     accentGfx.fillStyle(0xc94f4f);
     accentGfx.fillRect(0, 0, W, 4);
@@ -20,17 +19,18 @@ class GameOverScene extends Phaser.Scene {
     this.add.text(W / 2, 110, 'СМЕНА ЗАВЕРШЕНА', {
       fontFamily: "'Special Elite', cursive",
       fontSize: '52px',
-      color: '#c94f4f'
+      color: '#c94f4f',
+      resolution: RESOLUTION
     }).setOrigin(0.5);
 
     this.add.text(W / 2, 165, 'досрочно', {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '16px',
       color: '#3a4a5e',
-      letterSpacing: 6
+      letterSpacing: 6,
+      resolution: RESOLUTION
     }).setOrigin(0.5);
 
-    // Portrait placeholder
     const portGfx = this.add.graphics();
     portGfx.fillStyle(0x1a2233);
     portGfx.fillRect(W / 2 - 360, 210, 120, 160);
@@ -40,13 +40,14 @@ class GameOverScene extends Phaser.Scene {
     pGfx.fillStyle(0x2e4057);
     pGfx.fillCircle(W / 2 - 300, 255, 25);
     pGfx.fillRect(W / 2 - 325, 285, 50, 70);
+
     this.add.text(W / 2 - 300, 378, 'Рина', {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '13px',
-      color: '#e8a838'
+      color: '#e8a838',
+      resolution: RESOLUTION
     }).setOrigin(0.5);
 
-    // Rina quote
     const dialogues = this.cache.json.get('dialogues');
     const lines = dialogues['game_over'] || [];
     const quoteText = lines.map(l => l.text).join('\n\n');
@@ -55,10 +56,10 @@ class GameOverScene extends Phaser.Scene {
       fontSize: '17px',
       color: '#7a8599',
       wordWrap: { width: 560 },
-      lineSpacing: 8
+      lineSpacing: 8,
+      resolution: RESOLUTION
     });
 
-    // Score box
     const scoreBox = this.add.graphics();
     scoreBox.fillStyle(0x1a2233);
     scoreBox.fillRect(W / 2 - 160, 420, 320, 80);
@@ -68,24 +69,23 @@ class GameOverScene extends Phaser.Scene {
     this.add.text(W / 2, 438, `Ночь: ${this.night}`, {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '16px',
-      color: '#7a8599'
+      color: '#7a8599',
+      resolution: RESOLUTION
     }).setOrigin(0.5);
+
     this.add.text(W / 2, 460, `Итоговый счёт: ${this.score}`, {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '20px',
       color: '#e8a838',
-      fontStyle: 'bold'
+      fontStyle: 'bold',
+      resolution: RESOLUTION
     }).setOrigin(0.5);
 
     this.makeButton(W / 2 - 120, 560, '[ ЗАНОВО ]', '#e8a838', '#ffffff', () => {
       SaveSystem.clear();
       this.cameras.main.fadeOut(300);
       this.cameras.main.once('camerafadeoutcomplete', () => {
-        this.scene.start('DialogueScene', {
-          key: 'intro',
-          next: 'GameScene',
-          nextData: { night: 1, score: 0 }
-        });
+        this.scene.start('DialogueScene', { key: 'intro', next: 'GameScene', nextData: { night: 1, score: 0 } });
       });
     });
 
@@ -104,7 +104,8 @@ class GameOverScene extends Phaser.Scene {
     const btn = this.add.text(x, y, text, {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '24px',
-      color: color
+      color: color,
+      resolution: RESOLUTION
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
 
     btn.on('pointerover', () => btn.setColor(hoverColor));

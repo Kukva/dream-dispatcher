@@ -33,6 +33,7 @@ class GameScene extends Phaser.Scene {
     this.createDreamCards();
     this.createBottomPanel();
     this.setupDragHandlers();
+    this.setupESC();
     this.startNightTimer();
 
     this.cameras.main.fadeIn(400);
@@ -55,17 +56,42 @@ class GameScene extends Phaser.Scene {
     hudGfx.lineStyle(1, 0x2e4057);
     hudGfx.lineBetween(0, 60, 1280, 60);
 
-    this.add.text(20, 30, `НОЧЬ ${this.night}`, {
+    // Кнопка паузы (слева сверху)
+    const PBX = 12, PBY = 14, PBW = 54, PBH = 32;
+    const pbCX = PBX + PBW / 2, pbCY = PBY + PBH / 2;
+    const pauseGfx = this.add.graphics();
+    const drawPauseBtn = (hover) => {
+      pauseGfx.clear();
+      pauseGfx.fillStyle(hover ? 0x2e4057 : 0x1e2d45);
+      pauseGfx.fillRect(PBX, PBY, PBW, PBH);
+      pauseGfx.lineStyle(1, hover ? 0x4a6080 : 0x2e4057);
+      pauseGfx.strokeRect(PBX, PBY, PBW, PBH);
+    };
+    drawPauseBtn(false);
+
+    const pauseBtn = this.add.text(pbCX, pbCY, '[ESC]', {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: '13px',
+      color: '#7a8599',
+      resolution: RESOLUTION
+    }).setOrigin(0.5, 0.5).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(PBX, PBY, PBW, PBH), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
+    pauseBtn.on('pointerover', () => { pauseBtn.setColor('#d4cfc8'); drawPauseBtn(true); });
+    pauseBtn.on('pointerout',  () => { pauseBtn.setColor('#7a8599'); drawPauseBtn(false); });
+    pauseBtn.on('pointerdown', () => { if (!this.isEnding) { this.scene.launch('PauseScene'); this.scene.pause(); } });
+
+    this.add.text(82, 30, `НОЧЬ ${this.night}`, {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '16px',
       color: '#e8a838',
-      fontStyle: 'bold'
+      fontStyle: 'bold',
+      resolution: RESOLUTION
     }).setOrigin(0, 0.5);
 
     this.timerText = this.add.text(640, 22, '01:30', {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '20px',
-      color: '#d4cfc8'
+      color: '#d4cfc8',
+      resolution: RESOLUTION
     }).setOrigin(0.5, 0);
 
     const barBg = this.add.graphics();
@@ -78,21 +104,23 @@ class GameScene extends Phaser.Scene {
     this.scoreText = this.add.text(1260, 30, `ОЧКИ: ${this.totalScore}`, {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '16px',
-      color: '#d4cfc8'
+      color: '#d4cfc8',
+      resolution: RESOLUTION
     }).setOrigin(1, 0.5);
 
-    // Column labels
     this.add.text(16, 63, 'ОЧЕРЕДЬ КЛИЕНТОВ', {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '10px',
       color: '#2e4057',
-      letterSpacing: 2
+      letterSpacing: 2,
+      resolution: RESOLUTION
     });
     this.add.text(476, 63, 'СКЛАД СНОВ', {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '10px',
       color: '#2e4057',
-      letterSpacing: 2
+      letterSpacing: 2,
+      resolution: RESOLUTION
     });
   }
 
@@ -119,14 +147,10 @@ class GameScene extends Phaser.Scene {
 
       container.on('pointerdown', () => this.selectClient(i));
       container.on('pointerover', () => {
-        if (this.selectedClientIndex !== i) {
-          this.recolorClientBorder(container, CW, CH, 'hover');
-        }
+        if (this.selectedClientIndex !== i) this.recolorClientBorder(container, CW, CH, 'hover');
       });
       container.on('pointerout', () => {
-        if (this.selectedClientIndex !== i) {
-          this.recolorClientBorder(container, CW, CH, 'normal');
-        }
+        if (this.selectedClientIndex !== i) this.recolorClientBorder(container, CW, CH, 'normal');
       });
     });
   }
@@ -144,29 +168,33 @@ class GameScene extends Phaser.Scene {
     const nameColor = client.vip ? '#e8a838' : '#d4cfc8';
     const nameLabel = this.add.text(-w / 2 + 12, -h / 2 + 10, client.name, {
       fontFamily: "'IBM Plex Mono', monospace",
-      fontSize: '15px',
+      fontSize: fs(15),
       color: nameColor,
-      fontStyle: 'bold'
+      fontStyle: 'bold',
+      resolution: RESOLUTION
     });
 
     const ageLabel = this.add.text(-w / 2 + 12, -h / 2 + 30, `${client.age} лет`, {
       fontFamily: "'IBM Plex Mono', monospace",
-      fontSize: '11px',
-      color: '#7a8599'
+      fontSize: fs(11),
+      color: '#7a8599',
+      resolution: RESOLUTION
     });
 
     const descLabel = this.add.text(-w / 2 + 12, -h / 2 + 46, client.description, {
       fontFamily: "'IBM Plex Mono', monospace",
-      fontSize: '11px',
+      fontSize: fs(11),
       color: '#7a8599',
-      wordWrap: { width: w - 110 }
+      wordWrap: { width: w - 110 },
+      resolution: RESOLUTION
     });
 
     const preferred = client.tags_preferred.slice(0, 3).map(t => '+' + t).join(' ');
     const tagLabel = this.add.text(-w / 2 + 12, h / 2 - 17, preferred, {
       fontFamily: "'IBM Plex Mono', monospace",
-      fontSize: '10px',
-      color: '#4caf82'
+      fontSize: fs(10),
+      color: '#4caf82',
+      resolution: RESOLUTION
     });
 
     container.add([bg, nameLabel, ageLabel, descLabel, tagLabel]);
@@ -174,9 +202,10 @@ class GameScene extends Phaser.Scene {
     if (client.vip) {
       const vipLabel = this.add.text(w / 2 - 10, -h / 2 + 10, 'VIP', {
         fontFamily: "'IBM Plex Mono', monospace",
-        fontSize: '11px',
+        fontSize: fs(11),
         color: '#e8a838',
-        fontStyle: 'bold'
+        fontStyle: 'bold',
+        resolution: RESOLUTION
       }).setOrigin(1, 0);
       container.add(vipLabel);
     }
@@ -184,8 +213,9 @@ class GameScene extends Phaser.Scene {
     if (client.personal_timer) {
       const timerLabel = this.add.text(w / 2 - 10, -h / 2 + 27, `⏱ ${client.personal_timer}с`, {
         fontFamily: "'IBM Plex Mono', monospace",
-        fontSize: '10px',
-        color: '#c94f4f'
+        fontSize: fs(10),
+        color: '#c94f4f',
+        resolution: RESOLUTION
       }).setOrigin(1, 0);
       container.add(timerLabel);
     }
@@ -259,24 +289,27 @@ class GameScene extends Phaser.Scene {
 
     const nameLabel = this.add.text(-w / 2 + 12, -h / 2 + 12, dream.name, {
       fontFamily: "'IBM Plex Mono', monospace",
-      fontSize: '14px',
+      fontSize: fs(14),
       color: '#d4cfc8',
-      fontStyle: 'bold'
+      fontStyle: 'bold',
+      resolution: RESOLUTION
     });
 
     const tagStr = dream.tags.slice(0, 4).join(' · ');
     const tagLabel = this.add.text(-w / 2 + 12, -h / 2 + 34, tagStr, {
       fontFamily: "'IBM Plex Mono', monospace",
-      fontSize: '10px',
+      fontSize: fs(10),
       color: '#7a8599',
-      wordWrap: { width: w - 24 }
+      wordWrap: { width: w - 24 },
+      resolution: RESOLUTION
     });
 
     const descLabel = this.add.text(-w / 2 + 12, -h / 2 + 70, dream.description, {
       fontFamily: "'IBM Plex Mono', monospace",
-      fontSize: '11px',
+      fontSize: fs(11),
       color: '#3a4a5e',
-      wordWrap: { width: w - 24 }
+      wordWrap: { width: w - 24 },
+      resolution: RESOLUTION
     });
 
     container.add([bg, nameLabel, tagLabel, descLabel]);
@@ -284,15 +317,17 @@ class GameScene extends Phaser.Scene {
     if (dream.buggy) {
       const bugLabel = this.add.text(-w / 2 + 12, h / 2 - 18, '⚠ ГЛЮЧНЫЙ', {
         fontFamily: "'IBM Plex Mono', monospace",
-        fontSize: '10px',
-        color: '#c94f4f'
+        fontSize: fs(10),
+        color: '#c94f4f',
+        resolution: RESOLUTION
       });
       container.add(bugLabel);
     } else if (dream.special_control) {
       const specLabel = this.add.text(-w / 2 + 12, h / 2 - 18, '★ ОСОБЫЙ', {
         fontFamily: "'IBM Plex Mono', monospace",
-        fontSize: '10px',
-        color: '#e8a838'
+        fontSize: fs(10),
+        color: '#e8a838',
+        resolution: RESOLUTION
       });
       container.add(specLabel);
     }
@@ -324,7 +359,7 @@ class GameScene extends Phaser.Scene {
 
     this.input.on('dragend', (pointer, obj) => {
       if (this.isEnding) {
-        this.tweens.add({ targets: obj, x: obj.__origX, y: obj.__origY, duration: 180 });
+        this.tweens.add({ targets: obj, x: obj.__origX, y: obj.__origY, duration: dur(180) });
         return;
       }
       obj.setDepth(0);
@@ -341,14 +376,16 @@ class GameScene extends Phaser.Scene {
         this.selectClient(targetIndex);
         this.performAssignment(targetIndex, obj);
       } else {
-        this.tweens.add({
-          targets: obj,
-          x: obj.__origX,
-          y: obj.__origY,
-          duration: 220,
-          ease: 'Power2'
-        });
+        this.tweens.add({ targets: obj, x: obj.__origX, y: obj.__origY, duration: dur(220), ease: 'Power2' });
       }
+    });
+  }
+
+  setupESC() {
+    this.input.keyboard.on('keydown-ESC', () => {
+      if (this.isEnding) return;
+      this.scene.launch('PauseScene');
+      this.scene.pause();
     });
   }
 
@@ -379,13 +416,12 @@ class GameScene extends Phaser.Scene {
     const clientContainer = this.clientContainers[clientIndex];
     this.showResultLabel(clientContainer.x, clientContainer.y, result);
 
-    // Animate dream card out
     this.tweens.add({
       targets: dreamContainer,
       alpha: 0,
       scaleX: 0.8,
       scaleY: 0.8,
-      duration: 260,
+      duration: dur(260),
       onComplete: () => {
         dreamContainer.destroy();
         const di = this.dreamContainers.indexOf(dreamContainer);
@@ -393,7 +429,6 @@ class GameScene extends Phaser.Scene {
       }
     });
 
-    // Animate client card out
     if (result === 'fail') {
       const origX = clientContainer.x;
       const shakeSeq = [origX - 6, origX + 6, origX - 5, origX + 5, origX - 3, origX];
@@ -413,7 +448,7 @@ class GameScene extends Phaser.Scene {
         this.tweens.add({
           targets: clientContainer,
           x: shakeSeq[step],
-          duration: 55,
+          duration: dur(55),
           ease: 'Linear',
           onComplete: () => { step++; doShake(); }
         });
@@ -425,7 +460,7 @@ class GameScene extends Phaser.Scene {
         targets: clientContainer,
         y: flyY,
         alpha: 0,
-        duration: result === 'excellent' ? 400 : 280,
+        duration: result === 'excellent' ? dur(400) : dur(280),
         ease: 'Power2',
         onComplete: () => {
           clientContainer.destroy();
@@ -444,14 +479,15 @@ class GameScene extends Phaser.Scene {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '22px',
       color: MatchingEngine.colorForResult(result),
-      fontStyle: 'bold'
+      fontStyle: 'bold',
+      resolution: RESOLUTION
     }).setOrigin(0.5).setDepth(30);
 
     this.tweens.add({
       targets: label,
       y: y - 60,
       alpha: 0,
-      duration: 900,
+      duration: dur(900),
       ease: 'Power2Out',
       onComplete: () => label.destroy()
     });
@@ -474,33 +510,38 @@ class GameScene extends Phaser.Scene {
 
     this.btName = this.add.text(20, 612, '', {
       fontFamily: "'IBM Plex Mono', monospace",
-      fontSize: '15px',
+      fontSize: fs(15),
       color: '#e8a838',
-      fontStyle: 'bold'
+      fontStyle: 'bold',
+      resolution: RESOLUTION
     });
 
     this.btDesc = this.add.text(20, 633, '', {
       fontFamily: "'IBM Plex Mono', monospace",
-      fontSize: '12px',
-      color: '#7a8599'
+      fontSize: fs(12),
+      color: '#7a8599',
+      resolution: RESOLUTION
     });
 
     this.btPreferred = this.add.text(20, 660, '', {
       fontFamily: "'IBM Plex Mono', monospace",
-      fontSize: '11px',
-      color: '#4caf82'
+      fontSize: fs(11),
+      color: '#4caf82',
+      resolution: RESOLUTION
     });
 
     this.btForbidden = this.add.text(20, 678, '', {
       fontFamily: "'IBM Plex Mono', monospace",
-      fontSize: '11px',
-      color: '#c94f4f'
+      fontSize: fs(11),
+      color: '#c94f4f',
+      resolution: RESOLUTION
     });
 
-    this.add.text(640, 710, 'клик по клиенту → выбрать  |  клик по сну → назначить  |  перетащить сон на клиента', {
+    this.add.text(640, 710, 'клик по клиенту → выбрать  |  клик по сну → назначить  |  перетащить сон на клиента  |  ESC — пауза', {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '11px',
-      color: '#1e3050'
+      color: '#1e3050',
+      resolution: RESOLUTION
     }).setOrigin(0.5, 1);
   }
 
@@ -541,16 +582,13 @@ class GameScene extends Phaser.Scene {
   tickTimer() {
     this.timeLeft = Math.max(0, this.timeLeft - 1);
     this.updateTimerDisplay();
-    if (this.timeLeft <= 0) {
-      this.endNight();
-    }
+    if (this.timeLeft <= 0) this.endNight();
   }
 
   updateTimerDisplay() {
     const m = Math.floor(this.timeLeft / 60);
     const s = this.timeLeft % 60;
-    const str = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-    this.timerText.setText(str);
+    this.timerText.setText(`${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`);
     this.timerText.setColor(this.timeLeft < 20 ? '#c94f4f' : '#d4cfc8');
     this.drawTimerBar(this.timeLeft / this.nightDuration);
   }
@@ -592,10 +630,7 @@ class GameScene extends Phaser.Scene {
 
     this.cameras.main.fadeOut(500);
     this.cameras.main.once('camerafadeoutcomplete', () => {
-      this.scene.start('GameOverScene', {
-        night: this.night,
-        score: this.totalScore
-      });
+      this.scene.start('GameOverScene', { night: this.night, score: this.totalScore });
     });
   }
 }

@@ -16,39 +16,52 @@ class NightSummaryScene extends Phaser.Scene {
     const deco = this.add.graphics();
     deco.lineStyle(1, 0x2e4057, 0.4);
     deco.lineBetween(0, 150, W, 150);
-    deco.lineBetween(0, 570, W, 570);
+    deco.lineBetween(0, 630, W, 630);
 
     this.add.text(W / 2, 90, `НОЧЬ ${this.night} — ИТОГИ`, {
       fontFamily: "'Special Elite', cursive",
       fontSize: '46px',
-      color: '#e8a838'
+      color: '#e8a838',
+      resolution: RESOLUTION
     }).setOrigin(0.5);
 
     const rating = this.getRating();
     const ratingColor = this.getRatingColor(rating);
 
-    // Rating box
     const rBox = this.add.graphics();
     rBox.fillStyle(0x1a2233);
     rBox.fillRect(W / 2 - 60, 168, 120, 80);
     rBox.lineStyle(2, ratingColor);
     rBox.strokeRect(W / 2 - 60, 168, 120, 80);
 
-    this.add.text(W / 2, 208, rating, {
+    const ratingText = this.add.text(W / 2, 208, rating, {
       fontFamily: "'Special Elite', cursive",
       fontSize: '52px',
-      color: ratingColor
-    }).setOrigin(0.5);
+      color: ratingColor,
+      resolution: RESOLUTION
+    }).setOrigin(0.5).setAlpha(0).setScale(0);
+
+    this.tweens.add({
+      targets: ratingText,
+      alpha: 1,
+      scaleX: { from: 0, to: 1.2 },
+      scaleY: { from: 0, to: 1.2 },
+      duration: 250,
+      ease: 'Back.Out',
+      onComplete: () => {
+        this.tweens.add({ targets: ratingText, scaleX: 1, scaleY: 1, duration: 150 });
+      }
+    });
 
     const total = this.stats.total;
     const excellentPct = total > 0 ? Math.round(this.stats.excellent / total * 100) : 0;
 
     const rows = [
       { label: 'Клиентов обслужено', value: String(total) },
-      { label: 'Отлично', value: `${this.stats.excellent}  (${excellentPct}%)`, color: '#4caf82' },
-      { label: 'Неплохо', value: String(this.stats.ok), color: '#d4cfc8' },
-      { label: 'Провалы', value: String(this.stats.fail), color: '#c94f4f' },
-      { label: 'Итого очков', value: String(this.score), color: '#e8a838' }
+      { label: 'Отлично',            value: `${this.stats.excellent}  (${excellentPct}%)`, color: '#4caf82' },
+      { label: 'Неплохо',            value: String(this.stats.ok),                         color: '#d4cfc8' },
+      { label: 'Провалы',            value: String(this.stats.fail),                       color: '#c94f4f' },
+      { label: 'Итого очков',        value: String(this.score),                            color: '#e8a838' }
     ];
 
     rows.forEach((row, i) => {
@@ -56,13 +69,15 @@ class NightSummaryScene extends Phaser.Scene {
       this.add.text(W / 2 - 220, y, row.label, {
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize: '20px',
-        color: '#7a8599'
+        color: '#7a8599',
+        resolution: RESOLUTION
       });
       this.add.text(W / 2 + 220, y, row.value, {
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize: '20px',
         color: row.color || '#d4cfc8',
-        fontStyle: 'bold'
+        fontStyle: 'bold',
+        resolution: RESOLUTION
       }).setOrigin(1, 0);
 
       const lineGfx = this.add.graphics();
@@ -70,14 +85,14 @@ class NightSummaryScene extends Phaser.Scene {
       lineGfx.lineBetween(W / 2 - 220, y + 28, W / 2 + 220, y + 28);
     });
 
-    this.makeButton(W / 2, 540, '[ СЛЕДУЮЩАЯ НОЧЬ ]', '#e8a838', '#ffffff', () => {
+    this.makeButton(W / 2, 556, '[ СЛЕДУЮЩАЯ НОЧЬ ]', '#e8a838', '#ffffff', () => {
       this.cameras.main.fadeOut(300);
       this.cameras.main.once('camerafadeoutcomplete', () => {
         this.scene.start('GameScene', { night: this.night + 1, score: this.score });
       });
     });
 
-    this.makeButton(W / 2, 598, '[ ГЛАВНОЕ МЕНЮ ]', '#7a8599', '#d4cfc8', () => {
+    this.makeButton(W / 2, 604, '[ ГЛАВНОЕ МЕНЮ ]', '#7a8599', '#d4cfc8', () => {
       this.cameras.main.fadeOut(300);
       this.cameras.main.once('camerafadeoutcomplete', () => {
         this.scene.start('MainMenuScene');
@@ -107,7 +122,8 @@ class NightSummaryScene extends Phaser.Scene {
     const btn = this.add.text(x, y, text, {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '24px',
-      color: color
+      color: color,
+      resolution: RESOLUTION
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
 
     btn.on('pointerover', () => btn.setColor(hoverColor));
