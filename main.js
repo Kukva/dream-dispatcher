@@ -52,10 +52,12 @@ const config = {
   scene: [
     BootScene,
     MainMenuScene,
+    AchievementsScene,
     DialogueScene,
     GameScene,
     NightSummaryScene,
     GameOverScene,
+    EndingScene,
     PauseScene,
     SettingsScene
   ]

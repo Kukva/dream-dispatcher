@@ -222,6 +222,8 @@ class SettingsScene extends Phaser.Scene {
   }
 
   close() {
+    const caller = this.scene.get(this.from);
+    if (caller && caller.input) caller.input.enabled = true;
     this.scene.stop('SettingsScene');
     if (this.from === 'PauseScene') this.scene.launch('PauseScene');
   }

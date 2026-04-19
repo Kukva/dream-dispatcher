@@ -38,13 +38,15 @@ class BootScene extends Phaser.Scene {
       loadText.setText('готово');
     });
 
-    this.load.json('clients',     'data/clients.json');
-    this.load.json('dreams',      'data/dreams.json');
-    this.load.json('dialogues',   'data/dialogues.json');
-    this.load.json('lida_quips',  'data/lida_quips.json');
+    this.load.json('clients',           'data/clients.json');
+    this.load.json('dreams',            'data/dreams.json');
+    this.load.json('dialogues',         'data/dialogues.json');
+    this.load.json('lida_quips',        'data/lida_quips.json');
+    this.load.json('achievements', 'data/achievements.json');
   }
 
   create() {
+    MetaProgressionSystem.init(this.cache.json.get('achievements') || []);
     document.fonts.ready.then(() => {
       this.cameras.main.fadeOut(200);
       this.cameras.main.once('camerafadeoutcomplete', () => {

@@ -106,5 +106,75 @@
     "buggy": false,
     "special_control": false,
     "description": "Солнце через шторы, запах кофе, никаких планов"
+  },
+  {
+    "id": "dream_013",
+    "name": "Тихий кабинет",
+    "tags": ["покой", "порядок", "тишина", "уверенность"],
+    "quality": "normal",
+    "buggy": false,
+    "special_control": false,
+    "locked": true,
+    "description": "Стопки бумаг, тиканье часов, никто не беспокоит"
+  },
+  {
+    "id": "dream_014",
+    "name": "Тихая гавань",
+    "tags": ["тепло", "безопасность", "покой"],
+    "quality": "normal",
+    "buggy": false,
+    "special_control": false,
+    "locked": true,
+    "description": "Спокойная вода, далёкий горизонт, запах соли"
+  },
+  {
+    "id": "dream_015",
+    "name": "Белая комната",
+    "tags": ["чистота", "пустота", "начало", "свобода"],
+    "quality": "normal",
+    "buggy": false,
+    "special_control": false,
+    "locked": true,
+    "description": "Ничего лишнего. Только тишина и ощущение, что всё ещё впереди"
+  },
+  {
+    "id": "dream_016",
+    "name": "Бесконечная библиотека",
+    "tags": ["знание", "путь", "свет", "время"],
+    "quality": "normal",
+    "buggy": false,
+    "special_control": false,
+    "locked": true,
+    "description": "Полки до потолка, рукописи на неизвестных языках, запах старой бумаги"
+  },
+  {
+    "id": "dream_017",
+    "name": "Извинение",
+    "tags": ["прощение", "тепло", "обретение", "радость"],
+    "quality": "normal",
+    "buggy": false,
+    "special_control": false,
+    "locked": true,
+    "description": "Слова, которые так и не были произнесены. Здесь они звучат"
+  },
+  {
+    "id": "dream_018",
+    "name": "Пустая клетка",
+    "tags": ["свобода", "тишина", "пустота", "открытие"],
+    "quality": "normal",
+    "buggy": false,
+    "special_control": false,
+    "locked": true,
+    "description": "Дверь открыта. Внутри никого. Снаружи — весь мир"
+  },
+  {
+    "id": "dream_019",
+    "name": "Архив",
+    "tags": ["память", "знание", "обретение", "свет", "время"],
+    "quality": "special",
+    "buggy": false,
+    "special_control": false,
+    "locked": true,
+    "description": "Каждый сон, когда-либо обработанный этим бюро. Все сразу"
   }
 ]

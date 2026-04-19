@@ -36,13 +36,15 @@ class SaveSystem {
 
   static defaultSave(night = 1) {
     return {
-      current_night: night,
-      total_score: 0,
-      penalty_count: 0,
+      current_night:        night,
+      total_score:          0,
+      penalty_count:        0,
+      total_excellent_run:  0,
+      total_assignments:    0,
       narrative_flags: {
-        rina_revealed_secret: false,
+        rina_revealed_secret:    false,
         control_dreams_accepted: 0,
-        control_dreams_refused: 0
+        control_dreams_refused:  0
       },
       client_history: {}
     };

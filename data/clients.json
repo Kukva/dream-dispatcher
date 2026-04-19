@@ -8,7 +8,7 @@
     "tags_forbidden": ["провал", "тревога", "потеря"],
     "vip": false,
     "personal_timer": null,
-    "appears_on_nights": [1, 3, 6],
+    "appears_on_nights": [1, 3, 6, 10],
     "portrait": "client_masha",
     "variants": {
       "first_visit": {
@@ -212,7 +212,7 @@
     "tags_forbidden": ["скука", "тишина"],
     "vip": true,
     "personal_timer": 30,
-    "appears_on_nights": [3, 6, 9],
+    "appears_on_nights": [3, 6, 9, 10],
     "portrait": "client_rita",
     "variants": {
       "first_visit": {
@@ -246,7 +246,7 @@
     "tags_forbidden": ["потеря", "пустота"],
     "vip": false,
     "personal_timer": null,
-    "appears_on_nights": [4, 7, 9],
+    "appears_on_nights": [4, 7, 9, 10],
     "portrait": "client_fedor",
     "variants": {
       "first_visit": {
@@ -314,7 +314,7 @@
     "tags_forbidden": ["давление", "потеря", "пустота"],
     "vip": false,
     "personal_timer": null,
-    "appears_on_nights": [3, 6, 9],
+    "appears_on_nights": [3, 6, 9, 10],
     "portrait": "client_viktor",
     "variants": {
       "first_visit": {

@@ -27,7 +27,41 @@ class MainMenuScene extends Phaser.Scene {
       resolution: RESOLUTION
     }).setOrigin(0.5);
 
-    this.add.text(W / 2, 300, 'Каждую ночь — новые клиенты.\nКаждый сон — ответственность.', {
+    // Весь контентный блок (описание + 4 кнопки) центрируется между линиями y=160 и y=580
+    const LINE_TOP = 160, LINE_BOT = 580;
+    const DESC_H = 46, BTN_GAP = 30, BTN_STEP = 62, HALF_BTN = 20;
+    const hasSave = SaveSystem.exists();
+    const buttons = [
+      { label: 'НОВАЯ ИГРА',  color: '#e8a838', hover: '#ffffff', cb: () => {
+        SaveSystem.clear();
+        this.cameras.main.fadeOut(300);
+        this.cameras.main.once('camerafadeoutcomplete', () => {
+          this.scene.start('DialogueScene', { key: 'intro', next: 'GameScene', nextData: { night: 1, score: 0 } });
+        });
+      }},
+      { label: 'ПРОДОЛЖИТЬ', color: hasSave ? '#d4cfc8' : '#2e4057', hover: hasSave ? '#e8a838' : '#2e4057', cb: () => {
+        if (!hasSave) return;
+        const save = SaveSystem.load();
+        this.cameras.main.fadeOut(300);
+        this.cameras.main.once('camerafadeoutcomplete', () => {
+          this.scene.start('GameScene', { night: save.current_night, score: save.total_score });
+        });
+      }},
+      { label: 'ДОСТИЖЕНИЯ', color: '#7a8599', hover: '#d4cfc8', cb: () => {
+        this.input.enabled = false;
+        this.scene.launch('AchievementsScene', { from: 'MainMenuScene' });
+      }},
+      { label: 'НАСТРОЙКИ',  color: '#7a8599', hover: '#d4cfc8', cb: () => {
+        this.input.enabled = false;
+        this.scene.launch('SettingsScene', { from: 'MainMenuScene' });
+      }}
+    ];
+    const totalH  = DESC_H + BTN_GAP + (buttons.length - 1) * BTN_STEP + HALF_BTN * 2;
+    const blockTop = Math.round((LINE_TOP + LINE_BOT - totalH) / 2);
+    const descY    = blockTop + DESC_H / 2;
+    const btn1Y    = blockTop + DESC_H + BTN_GAP + HALF_BTN;
+
+    this.add.text(W / 2, descY, 'Каждую ночь — новые клиенты.\nКаждый сон — ответственность.', {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '18px',
       color: '#4a5568',
@@ -36,35 +70,8 @@ class MainMenuScene extends Phaser.Scene {
       resolution: RESOLUTION
     }).setOrigin(0.5);
 
-    // Три кнопки внутри контентной зоны (y=160 … y=580)
-    this.makeButton(W / 2, 400, 'НОВАЯ ИГРА', '#e8a838', '#ffffff', () => {
-      SaveSystem.clear();
-      this.cameras.main.fadeOut(300);
-      this.cameras.main.once('camerafadeoutcomplete', () => {
-        this.scene.start('DialogueScene', {
-          key: 'intro',
-          next: 'GameScene',
-          nextData: { night: 1, score: 0 }
-        });
-      });
-    });
-
-    const hasSave = SaveSystem.exists();
-    this.makeButton(W / 2, 470, 'ПРОДОЛЖИТЬ',
-      hasSave ? '#d4cfc8' : '#2e4057',
-      hasSave ? '#e8a838' : '#2e4057',
-      () => {
-        if (!hasSave) return;
-        const save = SaveSystem.load();
-        this.cameras.main.fadeOut(300);
-        this.cameras.main.once('camerafadeoutcomplete', () => {
-          this.scene.start('GameScene', { night: save.current_night, score: save.total_score });
-        });
-      }
-    );
-
-    this.makeButton(W / 2, 535, 'НАСТРОЙКИ', '#7a8599', '#d4cfc8', () => {
-      this.scene.launch('SettingsScene', { from: 'MainMenuScene' });
+    buttons.forEach((btn, i) => {
+      this.makeButton(W / 2, Math.round(btn1Y + BTN_STEP * i), btn.label, btn.color, btn.hover, btn.cb);
     });
 
     this.add.text(W / 2, 650, 'мышь: клик для выбора / перетащить сон на клиента', {

@@ -11,23 +11,24 @@ class PauseScene extends Phaser.Scene {
 
     const border = this.add.graphics();
     border.lineStyle(2, 0x2e4057, 0.6);
-    border.strokeRect(W / 2 - 200, 180, 400, 340);
+    border.strokeRect(W / 2 - 200, 162, 400, 388);
     border.fillStyle(0x1a2233, 0.95);
-    border.fillRect(W / 2 - 200, 180, 400, 340);
+    border.fillRect(W / 2 - 200, 162, 400, 388);
 
-    this.add.text(W / 2, 230, 'ПАУЗА', {
+    this.add.text(W / 2, 210, 'ПАУЗА', {
       fontFamily: "'Special Elite', cursive",
       fontSize: '40px',
       color: '#e8a838',
       resolution: RESOLUTION
     }).setOrigin(0.5);
 
-    this.makeButton(W / 2, 310, 'ПРОДОЛЖИТЬ',  '#d4cfc8', '#e8a838', () => this.resume());
-    this.makeButton(W / 2, 375, 'НАСТРОЙКИ',   '#d4cfc8', '#e8a838', () => this.openSettings());
-    this.makeButton(W / 2, 440, 'ВЫЙТИ В МЕНЮ','#d4cfc8', '#e8a838', () => this.showConfirm());
+    this.makeButton(W / 2, 285, 'ПРОДОЛЖИТЬ',  '#d4cfc8', '#e8a838', () => this.resume());
+    this.makeButton(W / 2, 345, 'ДОСТИЖЕНИЯ',  '#d4cfc8', '#e8a838', () => this.openAchievements());
+    this.makeButton(W / 2, 405, 'НАСТРОЙКИ',   '#d4cfc8', '#e8a838', () => this.openSettings());
+    this.makeButton(W / 2, 465, 'ВЫЙТИ В МЕНЮ','#d4cfc8', '#e8a838', () => this.showConfirm());
 
     // Группа подтверждения (скрыта по умолчанию)
-    this.confirmGroup = this.add.container(W / 2, H / 2 + 60).setVisible(false);
+    this.confirmGroup = this.add.container(W / 2, H / 2 + 80).setVisible(false);
 
     const cfBg = this.add.graphics();
     cfBg.fillStyle(0x0d1117, 0.97);
@@ -87,6 +88,11 @@ class PauseScene extends Phaser.Scene {
   resume() {
     this.scene.resume('GameScene');
     this.scene.stop('PauseScene');
+  }
+
+  openAchievements() {
+    this.input.enabled = false;
+    this.scene.launch('AchievementsScene', { from: 'PauseScene' });
   }
 
   openSettings() {

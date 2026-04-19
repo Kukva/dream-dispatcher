@@ -1,0 +1,122 @@
+[
+  {
+    "id": "unlock_excellent_vip",
+    "name": "Приоритетный клиент",
+    "description": "Получить отличный результат с VIP-клиентом",
+    "icon": "star",
+    "color": "e8a838",
+    "bg": "2a1f00",
+    "secret": false,
+    "condition": { "type": "event", "event": "excellent_on_vip" },
+    "grants": { "dream_id": "dream_013" },
+    "notify": "Разблокирован сон: «Тихий кабинет»"
+  },
+  {
+    "id": "unlock_night1_rank_c",
+    "name": "Первые шаги",
+    "description": "Завершить первую ночь с рангом C или выше",
+    "icon": "ring",
+    "color": "7ab8e8",
+    "bg": "001e2e",
+    "secret": false,
+    "condition": { "type": "night_rank", "night": 1, "min_rank": "C" },
+    "grants": { "dream_id": "dream_014" },
+    "notify": "Разблокирован сон: «Тихая гавань»"
+  },
+  {
+    "id": "unlock_5_excellent_run",
+    "name": "Поток",
+    "description": "5 отличных результатов за один забег",
+    "icon": "lightning",
+    "color": "ff8c42",
+    "bg": "2a1500",
+    "secret": false,
+    "condition": { "type": "excellent_in_run", "count": 5 },
+    "grants": { "dream_id": "dream_015" },
+    "notify": "Разблокирован сон: «Белая комната»"
+  },
+  {
+    "id": "unlock_night5_no_penalties",
+    "name": "Чистая работа",
+    "description": "Дойти до ночи 5 без единого штрафа",
+    "icon": "shield",
+    "color": "4caf82",
+    "bg": "002818",
+    "secret": false,
+    "condition": { "type": "reach_night_no_penalties", "night": 5 },
+    "grants": { "dream_id": "dream_016" },
+    "notify": "Разблокирован сон: «Бесконечная библиотека»"
+  },
+  {
+    "id": "unlock_fail_child",
+    "name": "Горький урок",
+    "description": "Провалить назначение ребёнку",
+    "icon": "heart",
+    "color": "e87a7a",
+    "bg": "2a0000",
+    "secret": false,
+    "condition": { "type": "event", "event": "fail_on_child" },
+    "grants": { "dream_id": "dream_017" },
+    "notify": "Разблокирован сон: «Извинение»"
+  },
+  {
+    "id": "unlock_rank_a",
+    "name": "Мастер снов",
+    "description": "Завершить забег с рангом A или выше",
+    "icon": "crown",
+    "color": "4caf82",
+    "bg": "001a0d",
+    "secret": false,
+    "condition": { "type": "rank_reached", "rank": "A" },
+    "grants": { "dream_id": "dream_018" },
+    "notify": "Разблокирован сон: «Пустая клетка»"
+  },
+  {
+    "id": "unlock_rank_s",
+    "name": "Легенда бюро",
+    "description": "Завершить забег с рангом S",
+    "icon": "archive",
+    "color": "e8a838",
+    "bg": "1a1200",
+    "secret": false,
+    "condition": { "type": "rank_reached", "rank": "S" },
+    "grants": { "dream_id": "dream_019" },
+    "notify": "Архив открыл свой последний ящик."
+  },
+  {
+    "id": "ach_first_night",
+    "name": "Первая смена",
+    "description": "Завершить первую ночь",
+    "icon": "clock",
+    "color": "7a8599",
+    "bg": "0d1117",
+    "secret": false,
+    "condition": { "type": "night_rank", "night": 1, "min_rank": "D" },
+    "grants": null,
+    "notify": "Достижение: «Первая смена»"
+  },
+  {
+    "id": "ach_night3",
+    "name": "Выживший",
+    "description": "Дойти до третьей ночи",
+    "icon": "arrows",
+    "color": "d4cfc8",
+    "bg": "1a2233",
+    "secret": false,
+    "condition": { "type": "night_rank", "night": 3, "min_rank": "D" },
+    "grants": null,
+    "notify": "Достижение: «Выживший»"
+  },
+  {
+    "id": "ach_veteran",
+    "name": "Бывалый",
+    "description": "Сыграть 3 забега",
+    "icon": "key",
+    "color": "c94f4f",
+    "bg": "2a0000",
+    "secret": false,
+    "condition": { "type": "runs_count", "count": 3 },
+    "grants": null,
+    "notify": "Достижение: «Бывалый»"
+  }
+]

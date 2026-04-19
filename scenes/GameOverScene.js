@@ -4,13 +4,14 @@ class GameOverScene extends Phaser.Scene {
   }
 
   init(data) {
-    this.night    = data.night    || 1;
-    this.score    = data.score    || 0;
-    this.nightLog = data.nightLog || [];
-    this.reason   = data.reason   || 'penalties';
-    this.stats    = data.stats    || { total: 0, excellent: 0, ok: 0, fail: 0 };
-    this.scrollY  = 0;
-    this.popup    = null;
+    this.night      = data.night      || 1;
+    this.score      = data.score      || 0;
+    this.nightLog   = data.nightLog   || [];
+    this.reason     = data.reason     || 'penalties';
+    this.stats      = data.stats      || { total: 0, excellent: 0, ok: 0, fail: 0 };
+    this.newUnlocks = data.newUnlocks || [];
+    this.scrollY    = 0;
+    this.popup      = null;
   }
 
   _rinaDialogueKey() {
@@ -236,6 +237,43 @@ class GameOverScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-ESC', () => { if (this.popup) this.closePopup(); });
 
     this.cameras.main.fadeIn(400);
+    if (this.newUnlocks.length > 0) {
+      this.time.delayedCall(600, () => this._showUnlockNotifications(this.newUnlocks));
+    }
+  }
+
+  _showUnlockNotifications(unlocks) {
+    const W = 1280;
+    const PW = 660, PH = unlocks.length * 28 + 20;
+    const PX = W / 2 - PW / 2, PY = 16;
+
+    const panel = this.add.container(0, 0).setDepth(90).setAlpha(0);
+
+    const bg = this.add.graphics();
+    bg.fillStyle(0x071a07, 0.96);
+    bg.fillRect(PX, PY, PW, PH);
+    bg.lineStyle(1, 0x4caf82, 0.8);
+    bg.strokeRect(PX, PY, PW, PH);
+    panel.add(bg);
+
+    unlocks.forEach((u, i) => {
+      panel.add(this.add.text(W / 2, PY + 10 + i * 28, `★  ${u.notify}`, {
+        fontFamily: "'IBM Plex Mono', monospace",
+        fontSize: '13px', color: '#4caf82', resolution: RESOLUTION
+      }).setOrigin(0.5, 0));
+    });
+
+    this.tweens.add({
+      targets: panel, alpha: 1, duration: dur(350),
+      onComplete: () => {
+        this.time.delayedCall(3200, () => {
+          this.tweens.add({
+            targets: panel, alpha: 0, duration: dur(400),
+            onComplete: () => panel.destroy()
+          });
+        });
+      }
+    });
   }
 
   // ── POPUP (идентично NightSummaryScene) ───────────

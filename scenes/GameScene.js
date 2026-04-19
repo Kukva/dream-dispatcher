@@ -15,15 +15,24 @@ class GameScene extends Phaser.Scene {
     this.pendingClients = [];
     this.availableDreams = [];
     this.nightLog = [];
-    this.lidaVipShown  = false;
-    this.lidaShowing   = false;
-    this.adminSpeedMult = 1;
-    this.adminVisible = window.__adminMode || false;
+    this.lidaVipShown       = false;
+    this.lidaShowing        = false;
+    this.adminSpeedMult     = 1;
+    this.adminVisible       = window.__adminMode || false;
+    this._pendingMetaUnlocks = [];
   }
 
   create() {
+    if (this.night > 10) {
+      const save = SaveSystem.load();
+      this.scene.start('EndingScene', { night: 10, score: save ? save.total_score : this.totalScore });
+      return;
+    }
+
     const allClients = this.cache.json.get('clients');
-    const allDreams = this.cache.json.get('dreams');
+    const allDreams = MetaProgressionSystem.getAvailableDreams(
+      this.cache.json.get('dreams')
+    );
 
     let nightClients = allClients.filter(c => c.appears_on_nights.includes(this.night));
     if (nightClients.length === 0) {
@@ -534,6 +543,18 @@ class GameScene extends Phaser.Scene {
 
     NarrativeManager.recordVisit(client.id, this.night, dream.id, result);
 
+    // Мета-события
+    if (result === 'excellent' && client.vip) {
+      const u = MetaProgressionSystem.recordEvent('excellent_on_vip');
+      this._pendingMetaUnlocks.push(...u);
+      u.forEach(a => this.time.delayedCall(500, () => this._showAchievementToast(a)));
+    }
+    if (result === 'fail' && client.age < 18) {
+      const u = MetaProgressionSystem.recordEvent('fail_on_child');
+      this._pendingMetaUnlocks.push(...u);
+      u.forEach(a => this.time.delayedCall(500, () => this._showAchievementToast(a)));
+    }
+
     // Триггеры Лиды
     if (client.vip && !this.lidaVipShown) {
       this.lidaVipShown = true;
@@ -790,19 +811,32 @@ class GameScene extends Phaser.Scene {
       flags.dasha_healed = true;
     }
 
-    const newPenaltyCount = (existingSave.penalty_count || 0) + this.stats.fail;
+    const newPenaltyCount      = (existingSave.penalty_count      || 0) + this.stats.fail;
+    const totalExcellentRun    = (existingSave.total_excellent_run || 0) + this.stats.excellent;
+    const totalAssignments     = (existingSave.total_assignments   || 0) + this.stats.total;
 
     SaveSystem.save({
-      current_night:  this.night + 1,
-      total_score:    this.totalScore,
-      penalty_count:  newPenaltyCount,
-      narrative_flags: flags,
-      client_history:  existingSave.client_history || {}
+      current_night:       this.night + 1,
+      total_score:         this.totalScore,
+      penalty_count:       newPenaltyCount,
+      total_excellent_run: totalExcellentRun,
+      total_assignments:   totalAssignments,
+      narrative_flags:     flags,
+      client_history:      existingSave.client_history || {}
     });
 
     // Нарративные события для NightSummaryScene
     const narrativeEvents = [];
     if (flags.dasha_healed && !wasHealed) narrativeEvents.push('dasha_healed');
+
+    // Мета-разблокировки
+    const nightRating   = this._computeRating(this.stats);
+    const nightUnlocks  = MetaProgressionSystem.recordNightEnd({
+      night: this.night, stats: this.stats,
+      rating: nightRating, totalExcellentRun, penaltyCount: newPenaltyCount
+    });
+    const newUnlocks = [...this._pendingMetaUnlocks, ...nightUnlocks];
+    this._pendingMetaUnlocks = [];
 
     this.cameras.main.fadeOut(500);
     this.cameras.main.once('camerafadeoutcomplete', () => {
@@ -812,7 +846,8 @@ class GameScene extends Phaser.Scene {
         stats:          { ...this.stats },
         nightLog:       [...this.nightLog],
         narrativeEvents,
-        penaltyCount:   newPenaltyCount
+        penaltyCount:   newPenaltyCount,
+        newUnlocks
       });
     });
   }
@@ -823,6 +858,16 @@ class GameScene extends Phaser.Scene {
     if (this.nightTimer) { this.nightTimer.remove(); this.nightTimer = null; }
     this._addUnservedToLog();
 
+    const existingSave      = SaveSystem.load() || SaveSystem.defaultSave();
+    const totalExcellentRun = (existingSave.total_excellent_run || 0) + this.stats.excellent;
+    const runRating         = this._computeRating(this.stats);
+    const runUnlocks        = MetaProgressionSystem.recordRunEnd({
+      nights: this.night, score: this.totalScore,
+      rank: runRating, reason: 'failed', totalExcellentRun
+    });
+    const newUnlocks = [...this._pendingMetaUnlocks, ...runUnlocks];
+    this._pendingMetaUnlocks = [];
+
     this.cameras.main.fadeOut(500);
     this.cameras.main.once('camerafadeoutcomplete', () => {
       this.scene.start('GameOverScene', {
@@ -830,9 +875,114 @@ class GameScene extends Phaser.Scene {
         score:    this.totalScore,
         nightLog: [...this.nightLog],
         reason,
-        stats:    { ...this.stats }
+        stats:    { ...this.stats },
+        newUnlocks
       });
     });
+  }
+
+  _computeRating(stats) {
+    if (!stats || !stats.total) return 'D';
+    const r = stats.excellent / stats.total;
+    if (r >= 0.9) return 'S';
+    if (r >= 0.7) return 'A';
+    if (r >= 0.5) return 'B';
+    if (r >= 0.3) return 'C';
+    return 'D';
+  }
+
+  // ── ACHIEVEMENT TOAST ─────────────────────────────────
+
+  _showAchievementToast(ach) {
+    if (this.isEnding) return;
+    const TW = 340, TH = 44, TX = 1280 - TW - 6, TY = 565;
+    const col = parseInt(ach.color, 16);
+
+    const bg = this.add.graphics({ x: TX + TW, y: TY }).setDepth(45).setAlpha(0);
+    bg.fillStyle(parseInt(ach.bg, 16) || 0x0d1117, 0.97);
+    bg.fillRect(-TW, 0, TW, TH);
+    bg.lineStyle(1, col, 0.8);
+    bg.strokeRect(-TW, 0, TW, TH);
+
+    const iconGfx = this.add.graphics().setDepth(46).setAlpha(0);
+    this._drawToastIcon(iconGfx, ach.icon, TX + 22, TY + TH / 2, 20, col);
+
+    const label = this.add.text(TX + 40, TY + 8, '★ ДОСТИЖЕНИЕ', {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: fs(9), color: '#' + ach.color, resolution: RESOLUTION
+    }).setDepth(46).setAlpha(0);
+
+    const name = this.add.text(TX + 40, TY + 22, ach.name, {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: fs(11), color: '#d4cfc8', fontStyle: 'bold', resolution: RESOLUTION
+    }).setDepth(46).setAlpha(0);
+
+    const targets = [bg, iconGfx, label, name];
+
+    // Slide in from right
+    bg.x = TX + TW + TW;
+    this.tweens.add({
+      targets: bg, x: TX + TW, duration: dur(260), ease: 'Power2'
+    });
+    this.tweens.add({
+      targets, alpha: 1, duration: dur(260),
+      onComplete: () => {
+        this.time.delayedCall(2800, () => {
+          this.tweens.add({
+            targets, alpha: 0, duration: dur(300),
+            onComplete: () => targets.forEach(t => t.destroy())
+          });
+        });
+      }
+    });
+  }
+
+  _drawToastIcon(gfx, type, cx, cy, size, colorInt) {
+    const h = size / 2;
+    gfx.fillStyle(colorInt, 1);
+    gfx.lineStyle(Math.max(1, size * 0.12), colorInt, 1);
+
+    switch (type) {
+      case 'star': {
+        const pts = [];
+        for (let i = 0; i < 10; i++) {
+          const a = (i * Math.PI / 5) - Math.PI / 2;
+          const r = i % 2 === 0 ? h * 0.9 : h * 0.38;
+          pts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
+        }
+        gfx.fillPoints(pts, true, true);
+        break;
+      }
+      case 'ring':    gfx.lineStyle(Math.max(2, size*0.16), colorInt, 1); gfx.strokeCircle(cx, cy, h * 0.72); break;
+      case 'lightning': gfx.fillPoints([
+        { x: cx + h*0.28, y: cy - h*0.9  }, { x: cx - h*0.1,  y: cy - h*0.04 },
+        { x: cx + h*0.3,  y: cy - h*0.04 }, { x: cx - h*0.28, y: cy + h*0.9  },
+        { x: cx + h*0.1,  y: cy + h*0.06 }, { x: cx - h*0.3,  y: cy + h*0.06 }
+      ], true, true); break;
+      case 'shield': gfx.fillPoints([
+        { x: cx - h*0.78, y: cy - h*0.7 }, { x: cx + h*0.78, y: cy - h*0.7 },
+        { x: cx + h*0.78, y: cy + h*0.1 }, { x: cx,           y: cy + h*0.9 },
+        { x: cx - h*0.78, y: cy + h*0.1 }
+      ], true, true); break;
+      case 'heart':
+        gfx.fillCircle(cx - h*0.8, cy - h*0.15, h*0.43);
+        gfx.fillCircle(cx + h*0.8, cy - h*0.15, h*0.43);
+        gfx.fillPoints([{ x: cx - h*0.76, y: cy }, { x: cx + h*0.76, y: cy }, { x: cx, y: cy + h*0.85 }], true, true);
+        break;
+      case 'crown': {
+        const bW = h*1.58, bTop = cy + h*0.4;
+        gfx.fillRect(cx - bW/2, bTop, bW, h*0.34);
+        const p = (px, py) => gfx.fillPoints([{ x: px - h*0.26, y: bTop }, { x: px + h*0.26, y: bTop }, { x: px, y: py }], true, true);
+        p(cx, cy - h*0.6); p(cx - bW*0.37, cy - h*0.18); p(cx + bW*0.37, cy - h*0.18);
+        break;
+      }
+      case 'archive': {
+        const bW = h*1.5, bH = h*0.22, gap = h*0.2, sy = cy - (3*bH+2*gap)/2;
+        for (let i = 0; i < 3; i++) gfx.fillRect(cx - bW/2, sy + i*(bH+gap), bW, bH);
+        break;
+      }
+      default: gfx.fillCircle(cx, cy, h * 0.7); break;
+    }
   }
 
   // ── ЛИДА ──────────────────────────────────────────────

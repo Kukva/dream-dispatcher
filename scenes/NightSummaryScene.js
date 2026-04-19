@@ -10,6 +10,7 @@ class NightSummaryScene extends Phaser.Scene {
     this.nightLog        = data.nightLog        || [];
     this.narrativeEvents = data.narrativeEvents || [];
     this.penaltyCount    = data.penaltyCount    ?? null;
+    this.newUnlocks      = data.newUnlocks      || [];
     this.scrollY    = 0;
     this.popup      = null;
     this._maxScroll = 0;
@@ -265,13 +266,26 @@ class NightSummaryScene extends Phaser.Scene {
     }
 
     // ── BUTTONS ───────────────────────────────────────
-    this.makeButton(W / 2, 638, '[ СЛЕДУЮЩАЯ НОЧЬ ]', '#e8a838', '#ffffff', () => {
-      if (this.popup) return;
-      this.cameras.main.fadeOut(300);
-      this.cameras.main.once('camerafadeoutcomplete', () => {
-        this.scene.start('GameScene', { night: this.night + 1, score: this.score });
+    const isLastNight = this.night >= 10;
+    if (!isLastNight) {
+      this.makeButton(W / 2, 638, '[ СЛЕДУЮЩАЯ НОЧЬ ]', '#e8a838', '#ffffff', () => {
+        if (this.popup) return;
+        this.cameras.main.fadeOut(300);
+        this.cameras.main.once('camerafadeoutcomplete', () => {
+          this.scene.start('GameScene', { night: this.night + 1, score: this.score });
+        });
       });
-    });
+    } else {
+      this.makeButton(W / 2, 638, '[ ЗАВЕРШИТЬ СМЕНУ ]', '#e8a838', '#ffffff', () => {
+        if (this.popup) return;
+        this.cameras.main.fadeOut(300);
+        this.cameras.main.once('camerafadeoutcomplete', () => {
+          this.scene.start('EndingScene', {
+            night: this.night, score: this.score, newUnlocks: this.newUnlocks
+          });
+        });
+      });
+    }
 
     this.makeButton(W / 2, 682, '[ ГЛАВНОЕ МЕНЮ ]', '#7a8599', '#d4cfc8', () => {
       if (this.popup) return;
@@ -287,6 +301,43 @@ class NightSummaryScene extends Phaser.Scene {
     });
 
     this.cameras.main.fadeIn(400);
+    if (this.newUnlocks.length > 0) {
+      this.time.delayedCall(600, () => this._showUnlockNotifications(this.newUnlocks));
+    }
+  }
+
+  _showUnlockNotifications(unlocks) {
+    const W = 1280;
+    const PW = 660, PH = unlocks.length * 28 + 20;
+    const PX = W / 2 - PW / 2, PY = 16;
+
+    const panel = this.add.container(0, 0).setDepth(90).setAlpha(0);
+
+    const bg = this.add.graphics();
+    bg.fillStyle(0x071a07, 0.96);
+    bg.fillRect(PX, PY, PW, PH);
+    bg.lineStyle(1, 0x4caf82, 0.8);
+    bg.strokeRect(PX, PY, PW, PH);
+    panel.add(bg);
+
+    unlocks.forEach((u, i) => {
+      panel.add(this.add.text(W / 2, PY + 10 + i * 28, `★  ${u.notify}`, {
+        fontFamily: "'IBM Plex Mono', monospace",
+        fontSize: '13px', color: '#4caf82', resolution: RESOLUTION
+      }).setOrigin(0.5, 0));
+    });
+
+    this.tweens.add({
+      targets: panel, alpha: 1, duration: dur(350),
+      onComplete: () => {
+        this.time.delayedCall(3200, () => {
+          this.tweens.add({
+            targets: panel, alpha: 0, duration: dur(400),
+            onComplete: () => panel.destroy()
+          });
+        });
+      }
+    });
   }
 
   // ── DREAM POPUP ───────────────────────────────────
