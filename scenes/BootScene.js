@@ -9,7 +9,8 @@ class BootScene extends Phaser.Scene {
     this.add.text(cx, cy - 60, 'DREAM DISPATCHER', {
       fontFamily: "'Special Elite', cursive",
       fontSize: '32px',
-      color: '#e8a838'
+      color: '#e8a838',
+      resolution: RESOLUTION
     }).setOrigin(0.5);
 
     const barBg = this.add.graphics();
@@ -23,7 +24,8 @@ class BootScene extends Phaser.Scene {
     const loadText = this.add.text(cx, cy + 24, 'загрузка...', {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '13px',
-      color: '#7a8599'
+      color: '#7a8599',
+      resolution: RESOLUTION
     }).setOrigin(0.5);
 
     this.load.on('progress', value => {
@@ -42,9 +44,11 @@ class BootScene extends Phaser.Scene {
   }
 
   create() {
-    this.cameras.main.fadeOut(200);
-    this.cameras.main.once('camerafadeoutcomplete', () => {
-      this.scene.start('MainMenuScene');
+    document.fonts.ready.then(() => {
+      this.cameras.main.fadeOut(200);
+      this.cameras.main.once('camerafadeoutcomplete', () => {
+        this.scene.start('MainMenuScene');
+      });
     });
   }
 }

@@ -4,9 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dream Dispatcher — Диспетчер Снов</title>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Mono:wght@400;700&display=swap');
 
+  <!-- Шрифты: preconnect ускоряет загрузку, stylesheet блокирует рендер до готовности -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <style>
     *, *::before, *::after {
       margin: 0;
       padding: 0;
@@ -23,13 +27,16 @@
       justify-content: center;
     }
 
-    canvas {
+    #game-container canvas {
       display: block;
-      image-rendering: pixelated;
+      image-rendering: auto;
+      -webkit-font-smoothing: antialiased;
     }
   </style>
 </head>
 <body>
+
+  <div id="game-container"></div>
 
   <!-- Phaser 3 -->
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
@@ -45,6 +52,8 @@
   <script src="scenes/GameScene.js"></script>
   <script src="scenes/NightSummaryScene.js"></script>
   <script src="scenes/GameOverScene.js"></script>
+  <script src="scenes/PauseScene.js"></script>
+  <script src="scenes/SettingsScene.js"></script>
 
   <!-- Entry point -->
   <script src="main.js"></script>

@@ -9,8 +9,32 @@ const COLORS = {
   textSub:     '#7a8599'
 };
 
+const RESOLUTION = Math.max(2, (window.devicePixelRatio || 1) * 2);
+
+// Глобальные переменные настроек — читаются сценами при создании
+window.ANIM_ENABLED = true;   // false → все tweens мгновенные
+window.FONT_SCALE   = 1.0;    // 1.0 нормальный / 1.2 крупный
+
+// Вызывается при старте и после сохранения настроек
+function applySettings() {
+  const s = SaveSystem.loadSettings();
+  window.ANIM_ENABLED = s.animEnabled !== false;
+  window.FONT_SCALE   = s.fontSize === 'крупный' ? 1.2 : 1.0;
+}
+
+// Хелпер: умножает размер шрифта на FONT_SCALE
+function fs(px) {
+  return Math.round(px * (window.FONT_SCALE || 1)) + 'px';
+}
+
+// Хелпер: длительность анимации (0 если ANIM_ENABLED=false)
+function dur(ms) {
+  return window.ANIM_ENABLED ? ms : 1;
+}
+
 const config = {
   type: Phaser.AUTO,
+  parent: 'game-container',
   backgroundColor: '#0d1117',
   scale: {
     mode: Phaser.Scale.FIT,
@@ -18,14 +42,26 @@ const config = {
     width: 1280,
     height: 720
   },
+  render: {
+    antialias: true,
+    antialiasGL: true,
+    pixelArt: false,
+    roundPixels: false,
+    resolution: window.devicePixelRatio || 1
+  },
   scene: [
     BootScene,
     MainMenuScene,
     DialogueScene,
     GameScene,
     NightSummaryScene,
-    GameOverScene
+    GameOverScene,
+    PauseScene,
+    SettingsScene
   ]
 };
 
 const game = new Phaser.Game(config);
+
+// Применяем настройки после инициализации
+game.events.once('ready', () => applySettings());
