@@ -4,10 +4,12 @@ class NightSummaryScene extends Phaser.Scene {
   }
 
   init(data) {
-    this.night      = data.night    || 1;
-    this.score      = data.score    || 0;
-    this.stats      = data.stats    || { total: 0, excellent: 0, ok: 0, fail: 0 };
-    this.nightLog   = data.nightLog || [];
+    this.night           = data.night           || 1;
+    this.score           = data.score           || 0;
+    this.stats           = data.stats           || { total: 0, excellent: 0, ok: 0, fail: 0 };
+    this.nightLog        = data.nightLog        || [];
+    this.narrativeEvents = data.narrativeEvents || [];
+    this.penaltyCount    = data.penaltyCount    ?? null;
     this.scrollY    = 0;
     this.popup      = null;
     this._maxScroll = 0;
@@ -90,6 +92,31 @@ class NightSummaryScene extends Phaser.Scene {
       resolution: RESOLUTION
     }).setOrigin(0.5);
 
+    // ── CONDITIONAL RINA EVENTS ────────────────────────────
+    const save = SaveSystem.load();
+    const victorHistory = ((save && save.client_history) || {})['client_010'] || [];
+    const totalPenalties = this.penaltyCount !== null ? this.penaltyCount : ((save && save.penalty_count) || 0);
+
+    let specialLine = null;
+    if (this.narrativeEvents.includes('dasha_healed')) {
+      specialLine = '«Даша наконец-то спала спокойно. Впервые за долгое время. Ты сделал это.»';
+    } else if (victorHistory.length >= 3 && victorHistory.every(e => e.result === 'fail')) {
+      specialLine = '«Виктор уходит. Три встречи — три провала. Он больше не придёт.»';
+    } else if (this.night === 5 && totalPenalties === 0) {
+      specialLine = '«Пять ночей без штрафов. Ты справляешься лучше предыдущего.»';
+    }
+
+    const statsY = specialLine ? 235 : 222;
+
+    if (specialLine) {
+      this.add.text(W / 2, 210, specialLine, {
+        fontFamily: "'IBM Plex Mono', monospace",
+        fontSize: '13px',
+        color: '#e8a838',
+        resolution: RESOLUTION
+      }).setOrigin(0.5);
+    }
+
     // Stats summary
     const { total, excellent, ok, fail } = this.stats;
     const parts = [
@@ -103,7 +130,7 @@ class NightSummaryScene extends Phaser.Scene {
       { text: '  ·  ',             color: '#2e4057' },
       { text: `${this.score} очков`, color: '#e8a838' }
     ];
-    const statObjs = parts.map(p => this.add.text(0, 222, p.text, {
+    const statObjs = parts.map(p => this.add.text(0, statsY, p.text, {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '13px',
       color: p.color,

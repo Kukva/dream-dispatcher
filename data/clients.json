@@ -9,7 +9,29 @@
     "vip": false,
     "personal_timer": null,
     "appears_on_nights": [1, 3, 6],
-    "portrait": "client_masha"
+    "portrait": "client_masha",
+    "variants": {
+      "first_visit": {
+        "description": "Боится провала перед важным отчётом на работе",
+        "tags_preferred": ["уверенность", "успех", "обретение"],
+        "tags_forbidden": ["провал", "тревога", "потеря"]
+      },
+      "after_good_dream": {
+        "description": "Отчёт прошёл. Но впереди новый — и снова страшно.",
+        "tags_preferred": ["уверенность", "успех", "обретение", "покой"],
+        "tags_forbidden": ["провал", "тревога", "потеря"]
+      },
+      "after_bad_dream": {
+        "description": "Отчёт провалился. Давление нарастает, выглядит разбитой.",
+        "tags_preferred": ["уверенность", "обретение"],
+        "tags_forbidden": ["провал", "тревога", "потеря", "давление"]
+      },
+      "final_visit": {
+        "description": "Говорит, что подала на увольнение. Чего-то ищет.",
+        "tags_preferred": ["свобода", "обретение", "покой"],
+        "tags_forbidden": ["провал", "давление", "потеря"]
+      }
+    }
   },
   {
     "id": "client_002",
@@ -21,7 +43,29 @@
     "vip": false,
     "personal_timer": null,
     "appears_on_nights": [1, 4],
-    "portrait": "client_kolya"
+    "portrait": "client_kolya",
+    "variants": {
+      "first_visit": {
+        "description": "Скучает по дому, первый год в большом городе",
+        "tags_preferred": ["дом", "тепло", "память"],
+        "tags_forbidden": ["одиночество", "пустота"]
+      },
+      "after_good_dream": {
+        "description": "Немного освоился. Завёл знакомых. Но по ночам всё равно думает о доме.",
+        "tags_preferred": ["дом", "тепло", "память", "радость"],
+        "tags_forbidden": ["одиночество", "пустота"]
+      },
+      "after_bad_dream": {
+        "description": "Выглядит осунувшимся. Город давит, не выходит на улицу.",
+        "tags_preferred": ["дом", "тепло"],
+        "tags_forbidden": ["одиночество", "пустота", "давление"]
+      },
+      "final_visit": {
+        "description": "Последняя ночь. Завтра едет домой насовсем.",
+        "tags_preferred": ["дом", "тепло", "память", "покой"],
+        "tags_forbidden": ["одиночество", "пустота"]
+      }
+    }
   },
   {
     "id": "client_003",
@@ -33,7 +77,29 @@
     "vip": true,
     "personal_timer": 45,
     "appears_on_nights": [2, 5, 7],
-    "portrait": "client_tamara"
+    "portrait": "client_tamara",
+    "variants": {
+      "first_visit": {
+        "description": "VIP. Требует только спокойных снов, никакого лишнего шума",
+        "tags_preferred": ["покой", "тишина", "безопасность"],
+        "tags_forbidden": ["скорость", "шум", "тревога", "риск"]
+      },
+      "after_good_dream": {
+        "description": "Вернулась. Менее напряжённая — прошлая ночь помогла.",
+        "tags_preferred": ["покой", "тишина", "безопасность", "тепло"],
+        "tags_forbidden": ["скорость", "шум", "тревога", "риск"]
+      },
+      "after_bad_dream": {
+        "description": "Жаловалась администратору. Настроена скептически, требует гарантий.",
+        "tags_preferred": ["покой", "безопасность"],
+        "tags_forbidden": ["скорость", "шум", "тревога", "риск", "давление"]
+      },
+      "final_visit": {
+        "description": "Последний визит в этом сезоне. Оценивает каждую деталь.",
+        "tags_preferred": ["покой", "тишина", "безопасность", "тепло"],
+        "tags_forbidden": ["скорость", "шум", "тревога", "риск"]
+      }
+    }
   },
   {
     "id": "client_004",
@@ -45,7 +111,29 @@
     "vip": false,
     "personal_timer": null,
     "appears_on_nights": [1, 2, 5],
-    "portrait": "client_zhenya"
+    "portrait": "client_zhenya",
+    "variants": {
+      "first_visit": {
+        "description": "Спортсмен, мечтает о победе на соревнованиях",
+        "tags_preferred": ["победа", "скорость", "сила", "успех"],
+        "tags_forbidden": ["провал", "усталость"]
+      },
+      "after_good_dream": {
+        "description": "Прошёл отбор. Теперь цель — чемпионат.",
+        "tags_preferred": ["победа", "скорость", "успех", "воля"],
+        "tags_forbidden": ["провал", "усталость"]
+      },
+      "after_bad_dream": {
+        "description": "Проиграл отбор. Злится на себя, но не сдаётся.",
+        "tags_preferred": ["победа", "воля", "уверенность"],
+        "tags_forbidden": ["провал", "усталость"]
+      },
+      "final_visit": {
+        "description": "Последняя гонка сезона. Всё поставлено на кону.",
+        "tags_preferred": ["победа", "скорость", "уверенность", "воля"],
+        "tags_forbidden": ["провал", "усталость"]
+      }
+    }
   },
   {
     "id": "client_005",
@@ -56,8 +144,30 @@
     "tags_forbidden": ["серость", "пустота"],
     "vip": false,
     "personal_timer": null,
-    "appears_on_nights": [2, 4, 6],
-    "portrait": "client_liza"
+    "appears_on_nights": [1, 2, 4, 6],
+    "portrait": "client_liza",
+    "variants": {
+      "first_visit": {
+        "description": "Художница в творческом кризисе, ищет вдохновения",
+        "tags_preferred": ["творчество", "свобода", "цвет", "обретение"],
+        "tags_forbidden": ["серость", "пустота"]
+      },
+      "after_good_dream": {
+        "description": "Начала новую серию. Говорит, что что-то сдвинулось.",
+        "tags_preferred": ["творчество", "свобода", "цвет", "обретение", "радость"],
+        "tags_forbidden": ["серость", "пустота"]
+      },
+      "after_bad_dream": {
+        "description": "Кризис усилился. Смотрит в пустоту, не рисует.",
+        "tags_preferred": ["творчество", "обретение"],
+        "tags_forbidden": ["серость", "пустота", "одиночество"]
+      },
+      "final_visit": {
+        "description": "Едет в резиденцию художников. Что-то внутри сдвинулось.",
+        "tags_preferred": ["свобода", "творчество", "приключение", "обретение"],
+        "tags_forbidden": ["серость", "пустота"]
+      }
+    }
   },
   {
     "id": "client_006",
@@ -69,7 +179,29 @@
     "vip": false,
     "personal_timer": null,
     "appears_on_nights": [3, 5, 8],
-    "portrait": "client_dima"
+    "portrait": "client_dima",
+    "variants": {
+      "first_visit": {
+        "description": "Страдает от ночных кошмаров о дедлайнах и работе",
+        "tags_preferred": ["покой", "безопасность", "тепло"],
+        "tags_forbidden": ["тревога", "давление", "провал"]
+      },
+      "after_good_dream": {
+        "description": "Выспался нормально. Выглядит чуть лучше — впервые за месяц.",
+        "tags_preferred": ["покой", "безопасность", "тепло", "тишина"],
+        "tags_forbidden": ["тревога", "давление", "провал"]
+      },
+      "after_bad_dream": {
+        "description": "Снова кошмары. Говорит, почти не спал всю неделю.",
+        "tags_preferred": ["покой", "безопасность"],
+        "tags_forbidden": ["тревога", "давление", "провал", "одиночество"]
+      },
+      "final_visit": {
+        "description": "Взял отпуск. Выглядит другим человеком.",
+        "tags_preferred": ["покой", "тепло", "тишина", "свобода"],
+        "tags_forbidden": ["тревога", "давление", "провал"]
+      }
+    }
   },
   {
     "id": "client_007",
@@ -81,7 +213,29 @@
     "vip": true,
     "personal_timer": 30,
     "appears_on_nights": [3, 6, 9],
-    "portrait": "client_rita"
+    "portrait": "client_rita",
+    "variants": {
+      "first_visit": {
+        "description": "VIP. Молодой исследователь, жаждет новых открытий",
+        "tags_preferred": ["приключение", "свобода", "открытие", "радость"],
+        "tags_forbidden": ["скука", "тишина"]
+      },
+      "after_good_dream": {
+        "description": "Вернулась с горящими глазами. Говорит о новом проекте.",
+        "tags_preferred": ["приключение", "свобода", "открытие", "радость", "творчество"],
+        "tags_forbidden": ["скука", "тишина"]
+      },
+      "after_bad_dream": {
+        "description": "Немного угасла. Жалуется, что прошлый раз «что-то пошло не так».",
+        "tags_preferred": ["приключение", "открытие", "уверенность"],
+        "tags_forbidden": ["скука", "тишина", "пустота"]
+      },
+      "final_visit": {
+        "description": "Последний раз перед экспедицией. Уезжает на полгода.",
+        "tags_preferred": ["приключение", "свобода", "открытие", "обретение"],
+        "tags_forbidden": ["скука", "тишина"]
+      }
+    }
   },
   {
     "id": "client_008",
@@ -93,6 +247,130 @@
     "vip": false,
     "personal_timer": null,
     "appears_on_nights": [4, 7, 9],
-    "portrait": "client_fedor"
+    "portrait": "client_fedor",
+    "variants": {
+      "first_visit": {
+        "description": "Тоскует по молодости, хочет снова почувствовать себя живым",
+        "tags_preferred": ["память", "радость", "тепло", "обретение"],
+        "tags_forbidden": ["потеря", "пустота"]
+      },
+      "after_good_dream": {
+        "description": "Немного оттаял. Достал старые фотографии, позвонил дочери.",
+        "tags_preferred": ["память", "радость", "тепло", "обретение"],
+        "tags_forbidden": ["потеря", "пустота"]
+      },
+      "after_bad_dream": {
+        "description": "Выглядит потерянным. Стал ещё тише, почти не говорит.",
+        "tags_preferred": ["память", "тепло", "безопасность"],
+        "tags_forbidden": ["потеря", "пустота", "одиночество"]
+      },
+      "final_visit": {
+        "description": "Последний раз. Говорит, что написал письма детям.",
+        "tags_preferred": ["память", "тепло", "радость", "покой"],
+        "tags_forbidden": ["потеря", "пустота"]
+      }
+    }
+  },
+  {
+    "id": "client_009",
+    "name": "Светлана",
+    "age": 38,
+    "description": "Пишет роман уже три года. Ищет вдохновения для последней главы",
+    "tags_preferred": ["творчество", "свобода", "цвет", "обретение"],
+    "tags_forbidden": ["давление", "серость", "пустота"],
+    "vip": false,
+    "personal_timer": null,
+    "appears_on_nights": [2, 5, 8],
+    "portrait": "client_svetlana",
+    "variants": {
+      "first_visit": {
+        "description": "Пишет роман уже три года. Ищет вдохновения для последней главы",
+        "tags_preferred": ["творчество", "свобода", "цвет", "обретение"],
+        "tags_forbidden": ["давление", "серость", "пустота"]
+      },
+      "after_good_dream": {
+        "description": "Вернулась. Говорит: «дайте мне то же самое, что прошлый раз». Но что-то изменилось.",
+        "tags_preferred": ["радость", "открытие", "уверенность", "обретение"],
+        "tags_forbidden": ["давление", "серость", "пустота"]
+      },
+      "after_bad_dream": {
+        "description": "Роман не идёт. Смотрит в стол. Прошлая ночь не помогла.",
+        "tags_preferred": ["творчество", "обретение"],
+        "tags_forbidden": ["давление", "серость", "пустота", "одиночество"]
+      },
+      "final_visit": {
+        "description": "Последняя глава написана. Пришла попрощаться.",
+        "tags_preferred": ["творчество", "свобода", "приключение", "радость"],
+        "tags_forbidden": ["давление", "серость", "пустота"]
+      }
+    }
+  },
+  {
+    "id": "client_010",
+    "name": "Виктор",
+    "age": 67,
+    "description": "Ветеран. Не говорит о прошлом, но оно видно в глазах",
+    "tags_preferred": ["память", "тепло", "безопасность"],
+    "tags_forbidden": ["давление", "потеря", "пустота"],
+    "vip": false,
+    "personal_timer": null,
+    "appears_on_nights": [3, 6, 9],
+    "portrait": "client_viktor",
+    "variants": {
+      "first_visit": {
+        "description": "Ветеран. Не говорит о прошлом, но оно видно в глазах",
+        "tags_preferred": ["память", "тепло", "безопасность"],
+        "tags_forbidden": ["давление", "потеря", "пустота"]
+      },
+      "after_good_dream": {
+        "description": "Пришёл снова. Кивнул — значит, прошлый раз помог.",
+        "tags_preferred": ["память", "тепло", "радость"],
+        "tags_forbidden": ["давление", "потеря", "пустота"]
+      },
+      "after_bad_dream": {
+        "description": "Молчит дольше обычного. Прошлая ночь явно не прошла тихо.",
+        "tags_preferred": ["безопасность", "тепло"],
+        "tags_forbidden": ["давление", "потеря", "пустота", "одиночество"]
+      },
+      "final_visit": {
+        "description": "Последний раз. Просит что-нибудь про молодость — как будто это имеет смысл.",
+        "tags_preferred": ["память", "радость", "обретение", "тепло"],
+        "tags_forbidden": ["давление", "потеря", "пустота"]
+      }
+    }
+  },
+  {
+    "id": "client_011",
+    "name": "Даша",
+    "age": 12,
+    "description": "Двенадцать лет. Боится темноты, боится засыпать одна",
+    "tags_preferred": ["радость", "тепло", "безопасность"],
+    "tags_forbidden": ["тревога", "давление", "одиночество"],
+    "vip": true,
+    "personal_timer": 40,
+    "appears_on_nights": [4, 5, 6],
+    "portrait": "client_dasha",
+    "variants": {
+      "first_visit": {
+        "description": "Двенадцать лет. Боится темноты, боится засыпать одна",
+        "tags_preferred": ["радость", "тепло", "безопасность"],
+        "tags_forbidden": ["тревога", "давление", "одиночество"]
+      },
+      "after_good_dream": {
+        "description": "Пришла сама, без мамы. Говорит: в прошлый раз было хорошо",
+        "tags_preferred": ["радость", "тепло", "безопасность", "покой"],
+        "tags_forbidden": ["тревога", "давление", "одиночество"]
+      },
+      "after_bad_dream": {
+        "description": "Мама говорит, что она снова плакала ночью. Смотрит настороженно",
+        "tags_preferred": ["безопасность", "тепло"],
+        "tags_forbidden": ["тревога", "давление", "одиночество", "пустота"]
+      },
+      "final_visit": {
+        "description": "Третий раз. Мама очень на что-то надеется",
+        "tags_preferred": ["радость", "тепло", "безопасность", "покой"],
+        "tags_forbidden": ["тревога", "давление", "одиночество"]
+      }
+    }
   }
 ]

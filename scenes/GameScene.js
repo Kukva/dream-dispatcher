@@ -15,6 +15,8 @@ class GameScene extends Phaser.Scene {
     this.pendingClients = [];
     this.availableDreams = [];
     this.nightLog = [];
+    this.lidaVipShown  = false;
+    this.lidaShowing   = false;
     this.adminSpeedMult = 1;
     this.adminVisible = window.__adminMode || false;
   }
@@ -27,7 +29,8 @@ class GameScene extends Phaser.Scene {
     if (nightClients.length === 0) {
       nightClients = Phaser.Utils.Array.Shuffle([...allClients]).slice(0, 4);
     }
-    this.pendingClients = nightClients.slice(0, 5);
+    this.pendingClients = nightClients.slice(0, 5)
+      .map(c => NarrativeManager.resolveClient(c, this.night));
     this.availableDreams = this.buildAvailableDreams(this.pendingClients, allDreams);
 
     this.createBackground();
@@ -37,6 +40,7 @@ class GameScene extends Phaser.Scene {
     this.createBottomPanel();
     this.setupDragHandlers();
     this.setupESC();
+    this.setupLida();
     this.createAdminPanel();
     this.adminPanel.setVisible(this.adminVisible);
     this.setupAdminTrigger();
@@ -293,6 +297,26 @@ class GameScene extends Phaser.Scene {
     const COL0_CX = 470 + DW / 2;
     const COL1_CX = 470 + DW + 15 + DW / 2;
     const SY = 78;
+    const AREA_X = 460, AREA_TOP = 60, AREA_BOT = 600, AREA_W = 820;
+    const AREA_H = AREA_BOT - AREA_TOP;
+
+    this._dreamScrollY   = 0;
+    this._dreamDW        = DW;
+    this._dreamDH        = DH;
+    this._dreamROW_GAP   = ROW_GAP;
+    this._dreamSY        = SY;
+    this._dreamAreaTop   = AREA_TOP;
+    this._dreamAreaBot   = AREA_BOT;
+
+    const rows = Math.ceil(this.availableDreams.length / 2);
+    const contentBottom = SY + (rows - 1) * (DH + ROW_GAP) + DH + 10;
+    this._dreamMaxScroll = Math.max(0, contentBottom - AREA_BOT);
+
+    // Geometry mask clips the dream area
+    const maskGfx = this.make.graphics();
+    maskGfx.fillStyle(0xffffff);
+    maskGfx.fillRect(AREA_X, AREA_TOP, AREA_W, AREA_H);
+    this._dreamMask = maskGfx.createGeometryMask();
 
     this.availableDreams.forEach((dream, i) => {
       const col = i % 2;
@@ -301,15 +325,68 @@ class GameScene extends Phaser.Scene {
       const cy = SY + row * (DH + ROW_GAP) + DH / 2;
 
       const container = this.buildDreamCard(cx, cy, DW, DH, dream);
-      container.__origX = cx;
-      container.__origY = cy;
+      container.__origX  = cx;
+      container.__origY  = cy;
+      container.__baseY  = cy;
       container.__dreamData = dream;
+      container.setMask(this._dreamMask);
       this.dreamContainers.push(container);
 
       container.on('pointerdown', () => this.onDreamClick(container));
       container.on('pointerover', () => this.drawCardBg(container.__bg, DW, DH, false, true));
       container.on('pointerout', () => this.drawCardBg(container.__bg, DW, DH, false, false));
     });
+
+    if (this._dreamMaxScroll > 0) {
+      this._createDreamScrollbar(AREA_TOP, AREA_H);
+
+      this.input.on('wheel', (pointer, _go, _dx, dy) => {
+        if (this.isEnding || pointer.x < AREA_X) return;
+        this._dreamScrollY = Phaser.Math.Clamp(
+          this._dreamScrollY + dy * 0.5, 0, this._dreamMaxScroll
+        );
+        this._applyDreamScroll();
+        this._updateDreamScrollbar();
+      });
+    }
+  }
+
+  _applyDreamScroll() {
+    this.dreamContainers.forEach(dc => {
+      if (!dc || !dc.active) return;
+      const newY = dc.__baseY - this._dreamScrollY;
+      dc.y = newY;
+      dc.__origY = newY;
+    });
+  }
+
+  _createDreamScrollbar(areaTop, areaH) {
+    const SBX = 1270, SBW = 5;
+    this._dreamSbTrack = this.add.graphics().setDepth(5);
+    this._dreamSbTrack.fillStyle(0x1a2233);
+    this._dreamSbTrack.fillRect(SBX, areaTop, SBW, areaH);
+    this._dreamSbThumb = this.add.graphics().setDepth(5);
+    this._dreamSbAreaTop = areaTop;
+    this._dreamSbAreaH   = areaH;
+    this._dreamSbX       = SBX;
+    this._dreamSbW       = SBW;
+    this._updateDreamScrollbar();
+  }
+
+  _updateDreamScrollbar() {
+    if (!this._dreamSbThumb) return;
+    const { _dreamSbAreaTop: aT, _dreamSbAreaH: aH,
+            _dreamSbX: sbX, _dreamSbW: sbW,
+            _dreamScrollY: sY, _dreamMaxScroll: sMax } = this;
+    const rows = Math.ceil(this.availableDreams.length / 2);
+    const DH = this._dreamDH, RG = this._dreamROW_GAP, SY = this._dreamSY;
+    const totalH = SY + (rows - 1) * (DH + RG) + DH + 10 - this._dreamAreaTop;
+    const visH   = this._dreamAreaBot - this._dreamAreaTop;
+    const thumbH = Math.max(20, Math.round(aH * visH / totalH));
+    const thumbY = aT + (sMax > 0 ? Math.round((sY / sMax) * (aH - thumbH)) : 0);
+    this._dreamSbThumb.clear();
+    this._dreamSbThumb.fillStyle(0x2e4057);
+    this._dreamSbThumb.fillRect(sbX, thumbY, sbW, thumbH);
   }
 
   buildDreamCard(cx, cy, w, h, dream) {
@@ -388,6 +465,7 @@ class GameScene extends Phaser.Scene {
 
     this.input.on('dragstart', (pointer, obj) => {
       obj.setDepth(20);
+      obj.clearMask(); // allow dragging outside the clip region
     });
 
     this.input.on('drag', (pointer, obj, dragX, dragY) => {
@@ -396,6 +474,7 @@ class GameScene extends Phaser.Scene {
     });
 
     this.input.on('dragend', (pointer, obj) => {
+      if (this._dreamMask) obj.setMask(this._dreamMask); // restore clip
       if (this.isEnding) {
         this.tweens.add({ targets: obj, x: obj.__origX, y: obj.__origY, duration: dur(180) });
         return;
@@ -452,6 +531,20 @@ class GameScene extends Phaser.Scene {
       score,
       bestDreamName
     });
+
+    NarrativeManager.recordVisit(client.id, this.night, dream.id, result);
+
+    // Триггеры Лиды
+    if (client.vip && !this.lidaVipShown) {
+      this.lidaVipShown = true;
+      this.time.delayedCall(200, () => this.showLidaQuip('first_vip_of_night'));
+    }
+    if (result === 'fail' && this.consecutivePenalties + 1 >= 3) {
+      this.time.delayedCall(600, () => this.showLidaQuip('three_fails_in_row'));
+    }
+    if (result === 'excellent' && client.vip) {
+      this.time.delayedCall(400, () => this.showLidaQuip('excellent_on_vip'));
+    }
 
     this.stats.total++;
     this.stats[result]++;
@@ -688,20 +781,38 @@ class GameScene extends Phaser.Scene {
     this._addUnservedToLog();
 
     const existingSave = SaveSystem.load() || SaveSystem.defaultSave();
+    const flags = { ...(existingSave.narrative_flags || SaveSystem.defaultSave().narrative_flags) };
+
+    // Флаг Даши: три визита подряд с excellent
+    const dashaHistory = (existingSave.client_history || {})['client_011'] || [];
+    const wasHealed = !!flags.dasha_healed;
+    if (dashaHistory.length >= 3 && dashaHistory.every(e => e.result === 'excellent')) {
+      flags.dasha_healed = true;
+    }
+
+    const newPenaltyCount = (existingSave.penalty_count || 0) + this.stats.fail;
+
     SaveSystem.save({
-      current_night: this.night + 1,
-      total_score: this.totalScore,
-      penalty_count: (existingSave.penalty_count || 0) + this.stats.fail,
-      narrative_flags: existingSave.narrative_flags || SaveSystem.defaultSave().narrative_flags
+      current_night:  this.night + 1,
+      total_score:    this.totalScore,
+      penalty_count:  newPenaltyCount,
+      narrative_flags: flags,
+      client_history:  existingSave.client_history || {}
     });
+
+    // Нарративные события для NightSummaryScene
+    const narrativeEvents = [];
+    if (flags.dasha_healed && !wasHealed) narrativeEvents.push('dasha_healed');
 
     this.cameras.main.fadeOut(500);
     this.cameras.main.once('camerafadeoutcomplete', () => {
       this.scene.start('NightSummaryScene', {
-        night:    this.night,
-        score:    this.totalScore,
-        stats:    { ...this.stats },
-        nightLog: [...this.nightLog]
+        night:          this.night,
+        score:          this.totalScore,
+        stats:          { ...this.stats },
+        nightLog:       [...this.nightLog],
+        narrativeEvents,
+        penaltyCount:   newPenaltyCount
       });
     });
   }
@@ -721,6 +832,108 @@ class GameScene extends Phaser.Scene {
         reason,
         stats:    { ...this.stats }
       });
+    });
+  }
+
+  // ── ЛИДА ──────────────────────────────────────────────
+
+  setupLida() {
+    this.lidaQuips  = this.cache.json.get('lida_quips') || {};
+    this.lidaActive = []; // стек активных сообщений
+    if (this.night >= 2) {
+      this.time.delayedCall(1200, () => this.showLidaQuip('night_start'));
+    }
+  }
+
+  showLidaQuip(trigger) {
+    if (this.isEnding) return;
+    const pool = this.lidaQuips[trigger];
+    if (!pool || pool.length === 0) return;
+    const quipText = pool[Phaser.Math.Between(0, pool.length - 1)];
+    this._displayLidaMessage(quipText);
+  }
+
+  _lidaBaseY()  { return 66; }
+  _lidaGap()    { return 5; }
+  _lidaPX()     { return 1280 - 270 - 10 * 2 - 6; } // правый край экрана
+
+  _getNextLidaY() {
+    if (this.lidaActive.length === 0) return this._lidaBaseY();
+    const last = this.lidaActive[this.lidaActive.length - 1];
+    return last.y + last.ph + this._lidaGap();
+  }
+
+  _displayLidaMessage(quipText) {
+    const PAD = 10, TW = 270;
+    const PX  = this._lidaPX();
+    const PY  = this._getNextLidaY();
+
+    const label = this.add.text(PX + PAD, PY + PAD, '— Лида', {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: fs(10), color: '#4a6080', resolution: RESOLUTION
+    }).setDepth(41).setAlpha(0);
+
+    const txt = this.add.text(PX + PAD, PY + PAD + 16, quipText, {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: fs(11), color: '#7a8599',
+      wordWrap: { width: TW }, resolution: RESOLUTION
+    }).setDepth(41).setAlpha(0);
+
+    const PH = PAD + 16 + txt.height + PAD;
+    const PW = TW + PAD * 2;
+
+    const bg = this.add.graphics({ x: PX, y: PY }).setDepth(40).setAlpha(0);
+    bg.fillStyle(0x0d1a2e, 0.65);
+    bg.fillRect(0, 0, PW, PH);
+    bg.lineStyle(1, 0x2e4057, 0.55);
+    bg.strokeRect(0, 0, PW, PH);
+
+    // Интерактивная зона для закрытия по клику
+    const zone = this.add.zone(PX + PW / 2, PY + PH / 2, PW, PH)
+      .setDepth(42).setInteractive({ useHandCursor: true });
+
+    const entry = { bg, label, txt, zone, y: PY, ph: PH, fading: false, timer: null };
+    this.lidaActive.push(entry);
+
+    zone.on('pointerdown', () => this._dismissLidaEntry(entry));
+
+    this.tweens.add({
+      targets: [bg, label, txt], alpha: 1, duration: dur(280),
+      onComplete: () => {
+        entry.timer = this.time.delayedCall(3800, () => this._dismissLidaEntry(entry));
+      }
+    });
+  }
+
+  _dismissLidaEntry(entry) {
+    if (entry.fading) return;
+    entry.fading = true;
+    if (entry.timer) { entry.timer.remove(); entry.timer = null; }
+    this.tweens.killTweensOf([entry.bg, entry.label, entry.txt]);
+    this.tweens.add({
+      targets: [entry.bg, entry.label, entry.txt], alpha: 0, duration: dur(220),
+      onComplete: () => {
+        entry.bg.destroy(); entry.label.destroy();
+        entry.txt.destroy(); entry.zone.destroy();
+        const idx = this.lidaActive.indexOf(entry);
+        if (idx >= 0) this.lidaActive.splice(idx, 1);
+        this._shiftLidaUp();
+      }
+    });
+  }
+
+  _shiftLidaUp() {
+    let targetY = this._lidaBaseY();
+    this.lidaActive.forEach(entry => {
+      const dy = entry.y - targetY;
+      if (Math.abs(dy) > 0.5) {
+        this.tweens.add({ targets: entry.bg,    y: targetY,              duration: dur(210), ease: 'Power2' });
+        this.tweens.add({ targets: entry.label, y: entry.label.y - dy,   duration: dur(210), ease: 'Power2' });
+        this.tweens.add({ targets: entry.txt,   y: entry.txt.y   - dy,   duration: dur(210), ease: 'Power2' });
+        this.tweens.add({ targets: entry.zone,  y: targetY + entry.ph / 2, duration: dur(210), ease: 'Power2' });
+        entry.y = targetY;
+      }
+      targetY += entry.ph + this._lidaGap();
     });
   }
 
@@ -874,7 +1087,7 @@ class GameScene extends Phaser.Scene {
 
   // ── DREAM SELECTION ────────────────────────────────────
 
-  buildAvailableDreams(clients, allDreams, maxSlots = 6) {
+  buildAvailableDreams(clients, allDreams, maxSlots = 10) {
     const nonBuggy = allDreams.filter(d => !d.buggy);
     const guaranteed = new Set();
 
@@ -898,6 +1111,17 @@ class GameScene extends Phaser.Scene {
     for (const d of extras) {
       if (pool.length >= maxSlots) break;
       pool.push(d);
+    }
+
+    // Always even count so cards fill both columns cleanly
+    if (pool.length % 2 !== 0) {
+      const extra = extras.find(d => !pool.includes(d));
+      if (extra) {
+        pool.push(extra);
+      } else {
+        const lastIdx = pool.length - 1;
+        if (!guaranteed.has(pool[lastIdx])) pool.pop();
+      }
     }
 
     return Phaser.Utils.Array.Shuffle(pool);

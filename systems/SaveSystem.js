@@ -43,7 +43,8 @@ class SaveSystem {
         rina_revealed_secret: false,
         control_dreams_accepted: 0,
         control_dreams_refused: 0
-      }
+      },
+      client_history: {}
     };
   }
 }

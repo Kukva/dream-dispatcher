@@ -38,9 +38,10 @@ class BootScene extends Phaser.Scene {
       loadText.setText('готово');
     });
 
-    this.load.json('clients', 'data/clients.json');
-    this.load.json('dreams', 'data/dreams.json');
-    this.load.json('dialogues', 'data/dialogues.json');
+    this.load.json('clients',     'data/clients.json');
+    this.load.json('dreams',      'data/dreams.json');
+    this.load.json('dialogues',   'data/dialogues.json');
+    this.load.json('lida_quips',  'data/lida_quips.json');
   }
 
   create() {
