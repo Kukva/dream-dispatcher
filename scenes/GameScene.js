@@ -19,7 +19,15 @@ class GameScene extends Phaser.Scene {
     this.lidaShowing        = false;
     this.adminSpeedMult     = 1;
     this.adminVisible       = window.__adminMode || false;
-    this._pendingMetaUnlocks = [];
+    this._pendingMetaUnlocks    = [];
+    this._controlAccepted       = 0;
+    this._controlRefused        = 0;
+    this._controlRefusedActive  = false;  // активный отказ через модалку в эту ночь
+
+    const _s = SaveSystem.load();
+    this._consecutiveRefusals      = _s?.narrative_flags?.consecutive_control_refused || 0;
+    this._rinaOfferShown           = _s?.narrative_flags?.rina_offer_shown            || false;
+    this._controlPermanentlyRefused = _s?.narrative_flags?.control_permanently_refused || false;
   }
 
   create() {
@@ -517,12 +525,43 @@ class GameScene extends Phaser.Scene {
 
   // ── ASSIGNMENT LOGIC ───────────────────────────────────
 
-  performAssignment(clientIndex, dreamContainer) {
+  performAssignment(clientIndex, dreamContainer, skipControlCheck = false) {
     if (this.isEnding) return;
 
     const client = this.pendingClients[clientIndex];
     const dream = dreamContainer.__dreamData;
     if (!client || !dream) return;
+
+    if (dream.special_control && !skipControlCheck) {
+      this._showControlModal(client, dream,
+        () => {
+          this._controlAccepted++;
+          this._consecutiveRefusals = 0; // принял — сброс серии
+          this.performAssignment(clientIndex, dreamContainer, true);
+        },
+        () => {
+          this._controlRefused++;
+          this._controlRefusedActive = true;
+          this._consecutiveRefusals++;
+
+          // Затемнить карточку — отказ на эту ночь
+          dreamContainer.disableInteractive();
+          this.tweens.add({ targets: dreamContainer, alpha: 0.3, duration: dur(200) });
+
+          // Сохранить счётчик немедленно (между ночами не теряется)
+          const _s = SaveSystem.load() || SaveSystem.defaultSave();
+          const _f = { ...(_s.narrative_flags || {}) };
+          _f.consecutive_control_refused = this._consecutiveRefusals;
+          SaveSystem.save({ ..._s, narrative_flags: _f });
+
+          // Рина предлагает убрать протокол навсегда на 3-й отказ
+          if (this._consecutiveRefusals >= 3 && !this._rinaOfferShown) {
+            this.time.delayedCall(350, () => this._showRinaPermanentModal());
+          }
+        }
+      );
+      return;
+    }
 
     const score  = MatchingEngine.calculate(client, dream);
     const result = MatchingEngine.result(score);
@@ -803,6 +842,16 @@ class GameScene extends Phaser.Scene {
 
     const existingSave = SaveSystem.load() || SaveSystem.defaultSave();
     const flags = { ...(existingSave.narrative_flags || SaveSystem.defaultSave().narrative_flags) };
+    flags.control_dreams_accepted = (flags.control_dreams_accepted || 0) + this._controlAccepted;
+    if (this._controlRefusedActive) {
+      flags.control_dreams_refused = (flags.control_dreams_refused || 0) + 1;
+    }
+    // Сброс серии отказов: принял → сброс; проигнорировал → сброс (нейтральное поведение)
+    if (this._controlAccepted > 0) {
+      flags.consecutive_control_refused = 0;
+    } else if (this.night >= 6 && !this._controlRefusedActive && !flags.control_permanently_refused) {
+      flags.consecutive_control_refused = 0;
+    }
 
     // Флаг Даши: три визита подряд с excellent
     const dashaHistory = (existingSave.client_history || {})['client_011'] || [];
@@ -985,6 +1034,162 @@ class GameScene extends Phaser.Scene {
     }
   }
 
+  // ── SPECIAL CONTROL MODAL ────────────────────────────
+
+  _showControlModal(client, dream, onAccept, onRefuse) {
+    const W = 1280, H = 720;
+    const PW = 620, PH = 310;
+    const PX = W / 2 - PW / 2;
+    const PY = H / 2 - PH / 2;
+    const els = [];
+
+    const overlay = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.75)
+      .setDepth(200).setInteractive();
+    els.push(overlay);
+
+    const panelBg = this.add.graphics().setDepth(201);
+    panelBg.fillStyle(0x0d1117);
+    panelBg.fillRect(PX, PY, PW, PH);
+    panelBg.lineStyle(2, 0xc94f4f);
+    panelBg.strokeRect(PX, PY, PW, PH);
+    els.push(panelBg);
+
+    els.push(this.add.text(W / 2, PY + 30, '⚠  ОСОБЫЙ ПРОТОКОЛ', {
+      fontFamily: "'Special Elite', cursive",
+      fontSize: '26px', color: '#c94f4f', resolution: RESOLUTION
+    }).setOrigin(0.5).setDepth(202));
+
+    els.push(this.add.text(W / 2, PY + 72, `«${dream.name}»`, {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: '18px', color: '#e8a838', fontStyle: 'bold', resolution: RESOLUTION
+    }).setOrigin(0.5).setDepth(202));
+
+    els.push(this.add.text(W / 2, PY + 100, `Клиент: ${client.name}`, {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: '13px', color: '#7a8599', resolution: RESOLUTION
+    }).setOrigin(0.5).setDepth(202));
+
+    const div = this.add.graphics().setDepth(202);
+    div.lineStyle(1, 0x2e4057);
+    div.lineBetween(PX + 20, PY + 120, PX + PW - 20, PY + 120);
+    els.push(div);
+
+    els.push(this.add.text(W / 2, PY + 170, [
+      'Применение этого протокола будет зафиксировано',
+      'в отдельном отчёте руководства.',
+      'Вы подтверждаете назначение?'
+    ].join('\n'), {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: '14px', color: '#d4cfc8', align: 'center',
+      lineSpacing: 6, resolution: RESOLUTION
+    }).setOrigin(0.5).setDepth(202));
+
+    const acceptBtn = this.add.text(W / 2 - 110, PY + PH - 40, '[ ПРИНЯТЬ ]', {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: '20px', color: '#c94f4f', resolution: RESOLUTION
+    }).setOrigin(0.5).setDepth(202).setInteractive({ useHandCursor: true });
+    acceptBtn.on('pointerover', () => acceptBtn.setColor('#ffffff'));
+    acceptBtn.on('pointerout',  () => acceptBtn.setColor('#c94f4f'));
+    els.push(acceptBtn);
+
+    const refuseBtn = this.add.text(W / 2 + 110, PY + PH - 40, '[ ОТКАЗАТЬСЯ ]', {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: '20px', color: '#7a8599', resolution: RESOLUTION
+    }).setOrigin(0.5).setDepth(202).setInteractive({ useHandCursor: true });
+    refuseBtn.on('pointerover', () => refuseBtn.setColor('#d4cfc8'));
+    refuseBtn.on('pointerout',  () => refuseBtn.setColor('#7a8599'));
+    els.push(refuseBtn);
+
+    const cleanup = () => els.forEach(e => e.destroy());
+    acceptBtn.on('pointerdown', () => { cleanup(); onAccept(); });
+    refuseBtn.on('pointerdown', () => { cleanup(); onRefuse(); });
+  }
+
+  // ── МОДАЛКА РИНЫ: постоянное удаление протокола ────────
+
+  _showRinaPermanentModal() {
+    const W = 1280, H = 720;
+    const PW = 680, PH = 330;
+    const PX = W / 2 - PW / 2, PY = H / 2 - PH / 2;
+    const els = [];
+
+    const overlay = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.82)
+      .setDepth(200).setInteractive();
+    els.push(overlay);
+
+    const panelBg = this.add.graphics().setDepth(201);
+    panelBg.fillStyle(0x080e18);
+    panelBg.fillRect(PX, PY, PW, PH);
+    panelBg.lineStyle(2, 0xe8a838);
+    panelBg.strokeRect(PX, PY, PW, PH);
+    els.push(panelBg);
+
+    // Портрет Рины
+    const portGfx = this.add.graphics().setDepth(202);
+    portGfx.fillStyle(0x1a2233);
+    portGfx.fillRect(PX + 22, PY + 18, 48, 48);
+    portGfx.lineStyle(1, 0xe8a838, 0.6);
+    portGfx.strokeRect(PX + 22, PY + 18, 48, 48);
+    els.push(portGfx);
+    els.push(this.add.text(PX + 46, PY + 42, 'Р', {
+      fontFamily: "'Special Elite', cursive",
+      fontSize: '26px', color: '#e8a838', resolution: RESOLUTION
+    }).setOrigin(0.5).setDepth(202));
+    els.push(this.add.text(PX + 82, PY + 34, 'Рина', {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: '12px', color: '#e8a838', fontStyle: 'bold', resolution: RESOLUTION
+    }).setDepth(202));
+
+    const divGfx = this.add.graphics().setDepth(202);
+    divGfx.lineStyle(1, 0x2e4057);
+    divGfx.lineBetween(PX + 20, PY + 76, PX + PW - 20, PY + 76);
+    els.push(divGfx);
+
+    els.push(this.add.text(W / 2, PY + 148, [
+      '«Три отказа. Я поняла ваши намерения.',
+      '',
+      'Могу убрать этот протокол из склада навсегда —',
+      'больше он не появится. Но этот выбор тоже',
+      'будет зафиксирован.»'
+    ].join('\n'), {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: '15px', color: '#d4cfc8',
+      align: 'center', lineSpacing: 6, resolution: RESOLUTION
+    }).setOrigin(0.5).setDepth(202));
+
+    const removeBtn = this.add.text(W / 2 - 140, PY + PH - 42, '[ УБРАТЬ НАВСЕГДА ]', {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: '18px', color: '#c94f4f', resolution: RESOLUTION
+    }).setOrigin(0.5).setDepth(202).setInteractive({ useHandCursor: true });
+    removeBtn.on('pointerover', () => removeBtn.setColor('#ffffff'));
+    removeBtn.on('pointerout',  () => removeBtn.setColor('#c94f4f'));
+    els.push(removeBtn);
+
+    const keepBtn = this.add.text(W / 2 + 140, PY + PH - 42, '[ ОСТАВИТЬ ]', {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: '18px', color: '#7a8599', resolution: RESOLUTION
+    }).setOrigin(0.5).setDepth(202).setInteractive({ useHandCursor: true });
+    keepBtn.on('pointerover', () => keepBtn.setColor('#d4cfc8'));
+    keepBtn.on('pointerout',  () => keepBtn.setColor('#7a8599'));
+    els.push(keepBtn);
+
+    const saveFlag = (permanently) => {
+      this._rinaOfferShown = true;
+      this._consecutiveRefusals = 0;
+      if (permanently) this._controlPermanentlyRefused = true;
+      const _s = SaveSystem.load() || SaveSystem.defaultSave();
+      const _f = { ...(_s.narrative_flags || {}) };
+      _f.rina_offer_shown           = true;
+      _f.consecutive_control_refused = 0;
+      _f.control_permanently_refused = permanently;
+      SaveSystem.save({ ..._s, narrative_flags: _f });
+    };
+
+    const cleanup = () => els.forEach(e => e.destroy());
+    removeBtn.on('pointerdown', () => { cleanup(); saveFlag(true);  });
+    keepBtn.on('pointerdown',   () => { cleanup(); saveFlag(false); });
+  }
+
   // ── ЛИДА ──────────────────────────────────────────────
 
   setupLida() {
@@ -1091,7 +1296,7 @@ class GameScene extends Phaser.Scene {
 
   createAdminPanel() {
     // Все координаты — локальные относительно контейнера
-    const PAW = 398, PAH = 52;
+    const PAW = 398, PAH = 88;
     const INIT_X = 812, INIT_Y = 4;
 
     const panel = this.add.container(INIT_X, INIT_Y);
@@ -1102,6 +1307,9 @@ class GameScene extends Phaser.Scene {
     bg.fillRect(0, 0, PAW, PAH);
     bg.lineStyle(1, 0xc94f4f);
     bg.strokeRect(0, 0, PAW, PAH);
+    // Разделитель между строками
+    bg.lineStyle(1, 0x1a0808);
+    bg.lineBetween(0, 48, PAW, 48);
     panel.add(bg);
 
     const TY = 17;
@@ -1111,8 +1319,8 @@ class GameScene extends Phaser.Scene {
       fontSize: '14px', color: '#c94f4f', resolution: RESOLUTION
     }));
 
-    const makeBtn = (lx, label, onClick) => {
-      const t = this.add.text(lx, TY, label, {
+    const makeBtn = (lx, ly, label, onClick) => {
+      const t = this.add.text(lx, ly, label, {
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize: '11px',
         color: '#7a8599',
@@ -1125,15 +1333,50 @@ class GameScene extends Phaser.Scene {
       return t;
     };
 
-    makeBtn(34,  '[ТАЙМЕР→0]',    () => { if (!this.isEnding) this.timeLeft = 1; });
-    makeBtn(140, '[НОЧЬ✓]',       () => { if (!this.isEnding) this.adminSkipNight(); });
-    this.adminSpeedLabel = makeBtn(218, '[СКОРОСТЬ: 1x]', () => this.toggleAdminSpeed());
+    makeBtn(34,  TY, '[ТАЙМЕР→0]',    () => { if (!this.isEnding) this.timeLeft = 1; });
+    makeBtn(140, TY, '[НОЧЬ✓]',       () => { if (!this.isEnding) this.adminSkipNight(); });
+    this.adminSpeedLabel = makeBtn(218, TY, '[СКОРОСТЬ: 1x]', () => this.toggleAdminSpeed());
 
     // Иконка-подсказка что панель можно двигать
     panel.add(this.add.text(PAW - 8, TY, '⠿', {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '16px', color: '#2e4057', resolution: RESOLUTION
     }).setOrigin(1, 0));
+
+    // ── СТРОКА 2: переход к ночи ─────────────────────────
+    const TY2 = 64;
+    this._adminTargetNight = this.night;
+
+    panel.add(this.add.text(8, TY2, 'НОЧЬ:', {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: '11px', color: '#4a5568', resolution: RESOLUTION
+    }));
+
+    makeBtn(88, TY2, '◀', () => {
+      this._adminTargetNight = this._adminTargetNight > 1
+        ? this._adminTargetNight - 1 : 10;
+      this.adminNightLabel.setText(String(this._adminTargetNight));
+    });
+
+    this.adminNightLabel = this.add.text(108, TY2, String(this._adminTargetNight), {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: '11px', color: '#e8a838', fontStyle: 'bold', resolution: RESOLUTION
+    });
+    panel.add(this.adminNightLabel);
+
+    makeBtn(124, TY2, '▶', () => {
+      this._adminTargetNight = this._adminTargetNight < 10
+        ? this._adminTargetNight + 1 : 1;
+      this.adminNightLabel.setText(String(this._adminTargetNight));
+    });
+
+    makeBtn(148, TY2, '[ПЕРЕЙТИ]', () => {
+      if (this.isEnding) return;
+      const s = SaveSystem.defaultSave();
+      s.current_night = this._adminTargetNight;
+      SaveSystem.save(s);
+      this.scene.start('GameScene', { night: this._adminTargetNight, score: 0 });
+    });
 
     this.adminPanel = panel;
     this._adminPAW = PAW;
@@ -1238,8 +1481,20 @@ class GameScene extends Phaser.Scene {
   // ── DREAM SELECTION ────────────────────────────────────
 
   buildAvailableDreams(clients, allDreams, maxSlots = 10) {
-    const nonBuggy = allDreams.filter(d => !d.buggy);
+    // special_control-сны: с ночи 6, если протокол не убран навсегда
+    const showSpecial = this.night >= 6 && !this._controlPermanentlyRefused;
+    const dreamsForNight = showSpecial
+      ? allDreams
+      : allDreams.filter(d => !d.special_control);
+
+    const nonBuggy = dreamsForNight.filter(d => !d.buggy);
     const guaranteed = new Set();
+
+    // Особый сон всегда присутствует на полке начиная с ночи 6
+    if (showSpecial) {
+      const specialDream = dreamsForNight.find(d => d.special_control);
+      if (specialDream) guaranteed.add(specialDream);
+    }
 
     for (const client of clients) {
       let topEx = null, topExScore = -Infinity;
@@ -1257,7 +1512,7 @@ class GameScene extends Phaser.Scene {
     }
 
     const pool = [...guaranteed];
-    const extras = Phaser.Utils.Array.Shuffle(allDreams.filter(d => !guaranteed.has(d)));
+    const extras = Phaser.Utils.Array.Shuffle(dreamsForNight.filter(d => !guaranteed.has(d)));
     for (const d of extras) {
       if (pool.length >= maxSlots) break;
       pool.push(d);

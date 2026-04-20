@@ -118,5 +118,53 @@
     "condition": { "type": "runs_count", "count": 3 },
     "grants": null,
     "notify": "Достижение: «Бывалый»"
+  },
+  {
+    "id": "ach_ending_neutral",
+    "name": "Дело сделано",
+    "description": "Завершить смену с нейтральной концовкой",
+    "icon": "ring",
+    "color": "7a8599",
+    "bg": "111820",
+    "secret": false,
+    "condition": { "type": "ending_reached", "ending": "neutral" },
+    "grants": null,
+    "notify": "Достижение: «Дело сделано»"
+  },
+  {
+    "id": "ach_ending_control",
+    "name": "Во благо системы",
+    "description": "Завершить смену с концовкой контроля",
+    "icon": "crown",
+    "color": "c94f4f",
+    "bg": "200808",
+    "secret": false,
+    "condition": { "type": "ending_reached", "ending": "control" },
+    "grants": null,
+    "notify": "Достижение: «Во благо системы»"
+  },
+  {
+    "id": "ach_ending_resistance",
+    "name": "Своё мнение",
+    "description": "Завершить смену с концовкой сопротивления",
+    "icon": "shield",
+    "color": "4caf82",
+    "bg": "041a10",
+    "secret": false,
+    "condition": { "type": "ending_reached", "ending": "resistance" },
+    "grants": null,
+    "notify": "Достижение: «Своё мнение»"
+  },
+  {
+    "id": "ach_all_endings",
+    "name": "Наблюдатель",
+    "description": "Увидеть все три концовки",
+    "icon": "archive",
+    "color": "e8a838",
+    "bg": "1a1200",
+    "secret": true,
+    "condition": { "type": "all_endings_seen" },
+    "grants": null,
+    "notify": "Достижение: «Наблюдатель» — все три пути пройдены"
   }
 ]

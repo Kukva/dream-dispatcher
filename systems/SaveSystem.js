@@ -42,9 +42,12 @@ class SaveSystem {
       total_excellent_run:  0,
       total_assignments:    0,
       narrative_flags: {
-        rina_revealed_secret:    false,
-        control_dreams_accepted: 0,
-        control_dreams_refused:  0
+        rina_revealed_secret:       false,
+        control_dreams_accepted:    0,
+        control_dreams_refused:     0,
+        consecutive_control_refused: 0,
+        control_permanently_refused: false,
+        rina_offer_shown:           false
       },
       client_history: {}
     };

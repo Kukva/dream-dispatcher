@@ -54,6 +54,10 @@ class MainMenuScene extends Phaser.Scene {
       { label: 'НАСТРОЙКИ',  color: '#7a8599', hover: '#d4cfc8', cb: () => {
         this.input.enabled = false;
         this.scene.launch('SettingsScene', { from: 'MainMenuScene' });
+      }},
+      { label: 'ОБ ИГРЕ',    color: '#7a8599', hover: '#d4cfc8', cb: () => {
+        this.input.enabled = false;
+        this.scene.launch('AboutScene', { from: 'MainMenuScene' });
       }}
     ];
     const totalH  = DESC_H + BTN_GAP + (buttons.length - 1) * BTN_STEP + HALF_BTN * 2;

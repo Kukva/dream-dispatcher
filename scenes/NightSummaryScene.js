@@ -272,7 +272,26 @@ class NightSummaryScene extends Phaser.Scene {
         if (this.popup) return;
         this.cameras.main.fadeOut(300);
         this.cameras.main.once('camerafadeoutcomplete', () => {
-          this.scene.start('GameScene', { night: this.night + 1, score: this.score });
+          const nextNight = this.night + 1;
+          const save      = SaveSystem.load();
+          const accepted  = save?.narrative_flags?.control_dreams_accepted || 0;
+          const refused   = save?.narrative_flags?.control_dreams_refused  || 0;
+          const nextData  = { night: nextNight, score: this.score };
+
+          let dialogueKey = null;
+          if (nextNight === 6) {
+            dialogueKey = 'night_6_pre';
+          } else if (nextNight === 7) {
+            dialogueKey = (accepted >= 1 && accepted >= refused)
+              ? 'night_7_control_accepted'
+              : (refused >= 1 ? 'night_7_control_refused' : null);
+          }
+
+          if (dialogueKey) {
+            this.scene.start('DialogueScene', { key: dialogueKey, next: 'GameScene', nextData });
+          } else {
+            this.scene.start('GameScene', nextData);
+          }
         });
       });
     } else {

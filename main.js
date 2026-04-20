@@ -59,7 +59,8 @@ const config = {
     GameOverScene,
     EndingScene,
     PauseScene,
-    SettingsScene
+    SettingsScene,
+    AboutScene
   ]
 };
 

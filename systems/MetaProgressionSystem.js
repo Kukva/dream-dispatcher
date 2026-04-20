@@ -13,7 +13,8 @@ class MetaProgressionSystem {
       first_ever_fail_on_child:    false,
       unlocked_dreams:             [],
       unlocked_conditions:         [],
-      run_history:                 []
+      run_history:                 [],
+      endings_seen:                []
     };
   }
 
@@ -94,12 +95,17 @@ class MetaProgressionSystem {
     return newUnlocks;
   }
 
-  static recordRunEnd({ nights, score, rank, reason, totalExcellentRun }) {
+  static recordRunEnd({ nights, score, rank, reason, totalExcellentRun, endingType }) {
     const meta = this.load();
     const newUnlocks = [];
 
     if (reason === 'completed') meta.runs_completed++;
     else meta.runs_failed++;
+
+    // Фиксируем увиденную концовку
+    if (endingType && reason === 'completed' && !meta.endings_seen.includes(endingType)) {
+      meta.endings_seen.push(endingType);
+    }
 
     if (score > meta.best_score) meta.best_score = score;
     if (!meta.best_rank || MetaProgressionSystem._rankGe(rank, meta.best_rank)) {
@@ -125,6 +131,13 @@ class MetaProgressionSystem {
         this._applyUnlock(meta, ach, newUnlocks);
       }
       if (c.type === 'runs_count' && totalRuns >= c.count) {
+        this._applyUnlock(meta, ach, newUnlocks);
+      }
+      if (c.type === 'ending_reached' && reason === 'completed' && endingType === c.ending) {
+        this._applyUnlock(meta, ach, newUnlocks);
+      }
+      if (c.type === 'all_endings_seen' &&
+          ['neutral', 'control', 'resistance'].every(e => meta.endings_seen.includes(e))) {
         this._applyUnlock(meta, ach, newUnlocks);
       }
     }

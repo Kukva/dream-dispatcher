@@ -3,6 +3,10 @@ class MatchingEngine {
     if (dream.buggy) {
       return Phaser.Math.Between(-20, 20);
     }
+    // Особый протокол всегда даёт идеальный результат — в этом его соблазн
+    if (dream.special_control) {
+      return 25;
+    }
     let score = 0;
     dream.tags.forEach(tag => {
       if (client.tags_preferred.includes(tag)) score += 10;

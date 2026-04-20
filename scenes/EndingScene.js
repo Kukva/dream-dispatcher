@@ -26,13 +26,21 @@ class EndingScene extends Phaser.Scene {
     };
     const rc = RANK_COLORS[rank] || RANK_COLORS.D;
 
+    // Тип концовки по флагам протокола
+    const accepted           = save?.narrative_flags?.control_dreams_accepted    || 0;
+    const permanentlyRefused = save?.narrative_flags?.control_permanently_refused || false;
+    const endingType = (accepted >= 2)  ? 'control'
+                     : permanentlyRefused ? 'resistance'
+                     : 'neutral';
+
     // recordRunEnd — начисляем ачивки за завершённый забег
     const runUnlocks = MetaProgressionSystem.recordRunEnd({
       nights:           this.night,
       score:            this.score,
       rank,
       reason:           'completed',
-      totalExcellentRun: totalExcellent
+      totalExcellentRun: totalExcellent,
+      endingType
     });
     const allUnlocks = [...this.newUnlocks, ...runUnlocks];
 
@@ -52,7 +60,12 @@ class EndingScene extends Phaser.Scene {
       resolution: RESOLUTION
     }).setOrigin(0.5);
 
-    this.add.text(W / 2, 133, `НОЧЬ ${this.night}  ·  БЮРО СНОВИДЕНИЙ ЗАКРЫТО`, {
+    const SUBTITLES = {
+      neutral:    'БЮРО СНОВИДЕНИЙ ЗАКРЫТО',
+      control:    'ПРОТОКОЛ ПРИНЯТ',
+      resistance: 'ПРОТОКОЛ ОТКЛОНЁН'
+    };
+    this.add.text(W / 2, 133, `НОЧЬ ${this.night}  ·  ${SUBTITLES[endingType]}`, {
       fontFamily:    "'IBM Plex Mono', monospace",
       fontSize:      '13px',
       color:         '#2e4057',
@@ -86,16 +99,32 @@ class EndingScene extends Phaser.Scene {
         this.tweens.add({ targets: rankTxt, scaleX: 1, scaleY: 1, duration: dur(140) })
     });
 
-    // ── RINA QUOTE ──────────────────────────────────
+    // ── RINA QUOTE (три варианта по типу концовки) ──
     const RINA_END = {
-      S: '«Десять ночей без единой настоящей ошибки.\nМне стоит побеспокоиться о своём месте.»',
-      A: '«Хорошая работа. Почти безупречно.\nЗавтра — снова.»',
-      B: '«Справился. Но что-то в этом городе снов\nтебя ещё не отпускает.»',
-      C: '«Десять ночей. Многие клиенты уйдут\nс тем, с чем пришли.»',
-      D: '«Ты добрался до конца.\nЭто уже что-то.»'
+      neutral: {
+        S: '«Десять ночей без единой настоящей ошибки.\nМне стоит побеспокоиться о своём месте.»',
+        A: '«Хорошая работа. Почти безупречно.\nЗавтра — снова.»',
+        B: '«Справился. Но что-то в этом городе снов\nтебя ещё не отпускает.»',
+        C: '«Десять ночей. Многие клиенты уйдут\nс тем, с чем пришли.»',
+        D: '«Ты добрался до конца.\nЭто уже что-то.»'
+      },
+      control: {
+        S: '«Образцово. Протокол применён верно.\nРуководство очень довольно.»',
+        A: '«Эффективность на высоте. Отчёты ушли.\nТе, кому нужно, уже знают.»',
+        B: '«Результат принят. Протокол сработал.\nМожно лучше — но направление верное.»',
+        C: '«Протокол применён. Это главное.\nОстальное — рабочие моменты.»',
+        D: '«Вы выбрали протокол. Это зафиксировано.\nОстальное — детали.»'
+      },
+      resistance: {
+        S: '«Работа отличная. И всё же —\nкто-то там, наверху, запомнил ваши отказы.»',
+        A: '«Хорошо. Протокол не применялся.\nНекоторые считают это достоинством.»',
+        B: '«Справились. Три отказа —\nтри записи в другом архиве.»',
+        C: '«Протокол пролежал нетронутым.\nЧто-то изменилось. Не здесь.»',
+        D: '«Вы отказывались. Снова и снова.\nГде-то это зафиксировано.»'
+      }
     };
 
-    this.add.text(W / 2, 322, RINA_END[rank] || '', {
+    this.add.text(W / 2, 322, (RINA_END[endingType] || RINA_END.neutral)[rank] || '', {
       fontFamily:  "'IBM Plex Mono', monospace",
       fontSize:    '16px',
       color:       '#7a8599',
@@ -127,7 +156,12 @@ class EndingScene extends Phaser.Scene {
     divGfx.lineStyle(1, 0x1a2233);
     divGfx.lineBetween(W / 2 - 220, 425, W / 2 + 220, 425);
 
-    this.add.text(W / 2, 443, 'Бюро сновидений закрыто до следующей смены.', {
+    const CLOSING = {
+      neutral:    'Бюро сновидений закрыто до следующей смены.',
+      control:    'Ваши данные переданы в архив управления.',
+      resistance: 'Ваш выбор сохранён. Не здесь.'
+    };
+    this.add.text(W / 2, 443, CLOSING[endingType], {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize:   '13px',
       color:      '#2e4057',
