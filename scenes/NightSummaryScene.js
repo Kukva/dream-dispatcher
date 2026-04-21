@@ -278,8 +278,9 @@ class NightSummaryScene extends Phaser.Scene {
           const refused   = save?.narrative_flags?.control_dreams_refused  || 0;
           const nextData  = { night: nextNight, score: this.score };
 
+          const _meta = MetaProgressionSystem.load();
           let dialogueKey = null;
-          if (nextNight === 6) {
+          if (nextNight === 6 && _meta.endings_seen.includes('neutral')) {
             dialogueKey = 'night_6_pre';
           } else if (nextNight === 7) {
             dialogueKey = (accepted >= 1 && accepted >= refused)
@@ -322,6 +323,85 @@ class NightSummaryScene extends Phaser.Scene {
     this.cameras.main.fadeIn(400);
     if (this.newUnlocks.length > 0) {
       this.time.delayedCall(600, () => this._showUnlockNotifications(this.newUnlocks));
+    }
+
+    this.cameras.main.once('camerafadeincomplete', () => {
+      // Разблокировать записки по событию dasha_healed
+      if (this.narrativeEvents.includes('dasha_healed')) {
+        const allNotes = this.cache.json.get('archive_notes');
+        MetaProgressionSystem.unlockNotesForEvent(allNotes, 'dasha_healed');
+      }
+
+      const delay = this.newUnlocks.length > 0 ? 4200 : 900;
+      this.time.delayedCall(delay, () => {
+        if (this.popup) return;
+        const allNotes = this.cache.json.get('archive_notes');
+        const note = MetaProgressionSystem.rollArchiveNote(allNotes, this.night);
+        if (note) this._showNotePopup(note);
+      });
+    });
+  }
+
+  _showNotePopup(note) {
+    const W = 1280, H = 720;
+    const PW = 640, PH = 380;
+    const PX = W / 2 - PW / 2, PY = H / 2 - PH / 2;
+
+    const container = this.add.container(0, 0).setDepth(110);
+
+    const overlay = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.72)
+      .setInteractive()
+      .on('pointerdown', close);
+    container.add(overlay);
+
+    const bg = this.add.graphics();
+    bg.fillStyle(0x0d1117);
+    bg.fillRect(PX, PY, PW, PH);
+    bg.lineStyle(1, 0x2e4057);
+    bg.strokeRect(PX, PY, PW, PH);
+    bg.lineStyle(1, 0x2e4057, 0.4);
+    bg.lineBetween(PX, PY + 54, PX + PW, PY + 54);
+    container.add(bg);
+
+    container.add(this.add.text(PX + 18, PY + 14, '— ЗАПИСКА —', {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: '10px', color: '#2e4057', letterSpacing: 3, resolution: RESOLUTION
+    }));
+
+    container.add(this.add.text(PX + PW - 18, PY + 14, `М.  ·  найдено`, {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: '10px', color: '#2e4057', resolution: RESOLUTION
+    }).setOrigin(1, 0));
+
+    container.add(this.add.text(PX + 18, PY + 66, note.title, {
+      fontFamily: "'Special Elite', cursive",
+      fontSize: '22px', color: '#e8a838', resolution: RESOLUTION
+    }));
+
+    container.add(this.add.text(PX + 18, PY + 98, note.text, {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: '13px', color: '#7a8599',
+      lineSpacing: 6, wordWrap: { width: PW - 36 }, resolution: RESOLUTION
+    }));
+
+    container.add(this.add.text(W / 2, PY + PH - 18, 'клик или ESC для закрытия', {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: '11px', color: '#2e4057', resolution: RESOLUTION
+    }).setOrigin(0.5));
+
+    container.setAlpha(0);
+    this.tweens.add({ targets: container, alpha: 1, duration: dur(300) });
+
+    const onEsc = () => close();
+    this.input.keyboard.once('keydown-ESC', onEsc);
+
+    const self = this;
+    function close() {
+      self.input.keyboard.off('keydown-ESC', onEsc);
+      self.tweens.add({
+        targets: container, alpha: 0, duration: dur(250),
+        onComplete: () => container.destroy()
+      });
     }
   }
 

@@ -1,0 +1,44 @@
+[
+  {
+    "id": "unlock_excellent_vip",
+    "condition": { "type": "event", "event": "excellent_on_vip" },
+    "grants": { "dream_id": "dream_013" },
+    "notify": "Разблокирован сон: «Тихий кабинет»"
+  },
+  {
+    "id": "unlock_night1_rank_c",
+    "condition": { "type": "night_rank", "night": 1, "min_rank": "C" },
+    "grants": { "dream_id": "dream_014" },
+    "notify": "Разблокирован сон: «Тихая гавань»"
+  },
+  {
+    "id": "unlock_5_excellent_run",
+    "condition": { "type": "excellent_in_run", "count": 5 },
+    "grants": { "dream_id": "dream_015" },
+    "notify": "Разблокирован сон: «Белая комната»"
+  },
+  {
+    "id": "unlock_night5_no_penalties",
+    "condition": { "type": "reach_night_no_penalties", "night": 5 },
+    "grants": { "dream_id": "dream_016" },
+    "notify": "Разблокирован сон: «Бесконечная библиотека»"
+  },
+  {
+    "id": "unlock_fail_child",
+    "condition": { "type": "event", "event": "fail_on_child" },
+    "grants": { "dream_id": "dream_017" },
+    "notify": "Разблокирован сон: «Извинение»"
+  },
+  {
+    "id": "unlock_rank_a",
+    "condition": { "type": "rank_reached", "rank": "A" },
+    "grants": { "dream_id": "dream_018" },
+    "notify": "Разблокирован сон: «Пустая клетка»"
+  },
+  {
+    "id": "unlock_rank_s",
+    "condition": { "type": "rank_reached", "rank": "S" },
+    "grants": { "dream_id": "dream_019" },
+    "notify": "Архив открыл свой последний ящик."
+  }
+]

@@ -42,6 +42,8 @@ class EndingScene extends Phaser.Scene {
       totalExcellentRun: totalExcellent,
       endingType
     });
+    const allNotes = this.cache.json.get('archive_notes');
+    MetaProgressionSystem.unlockNotesForEnding(allNotes, endingType);
     const allUnlocks = [...this.newUnlocks, ...runUnlocks];
 
     // ── BACKGROUND ──────────────────────────────────

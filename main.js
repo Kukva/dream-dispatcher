@@ -60,9 +60,50 @@ const config = {
     EndingScene,
     PauseScene,
     SettingsScene,
-    AboutScene
+    AboutScene,
+    ArchiveScene,
+    AdminScene
   ]
 };
+
+// Глитч-эффект для "почти-недоступных" объектов (кнопки, заголовки).
+// textObjects — массив Phaser.GameObjects.Text
+// Текст читаем большую часть времени, периодически корраптируется.
+function glitchText(scene, textObjects) {
+  const GLITCH = '▓░▒╬╫╪┼▄▀■╗╚┐└│─';
+  const originals = textObjects.map(obj => ({ obj, text: obj.text, origX: obj.x }));
+
+  const runBurst = () => {
+    let step = 0;
+    const total = Phaser.Math.Between(4, 7);
+    scene.time.addEvent({
+      delay: 42, repeat: total,
+      callback: () => {
+        step++;
+        const last = step > total;
+        originals.forEach(o => {
+          if (last) {
+            o.obj.setText(o.text);
+            o.obj.x = o.origX;
+            o.obj.setAlpha(1);
+          } else {
+            o.obj.setText(o.text.split('').map(c =>
+              c !== ' ' && c !== '\n' && Math.random() < 0.38
+                ? GLITCH[Math.floor(Math.random() * GLITCH.length)] : c
+            ).join(''));
+            o.obj.x = o.origX + Phaser.Math.Between(-3, 3);
+            o.obj.setAlpha(0.32 + Math.random() * 0.5);
+          }
+        });
+      }
+    });
+  };
+
+  const schedule = () => {
+    scene.time.delayedCall(Phaser.Math.Between(900, 2800), () => { runBurst(); schedule(); });
+  };
+  schedule();
+}
 
 const game = new Phaser.Game(config);
 

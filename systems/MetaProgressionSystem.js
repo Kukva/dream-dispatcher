@@ -14,7 +14,8 @@ class MetaProgressionSystem {
       unlocked_dreams:             [],
       unlocked_conditions:         [],
       run_history:                 [],
-      endings_seen:                []
+      endings_seen:                [],
+      archive_notes_found:         []
     };
   }
 
@@ -133,6 +134,9 @@ class MetaProgressionSystem {
       if (c.type === 'runs_count' && totalRuns >= c.count) {
         this._applyUnlock(meta, ach, newUnlocks);
       }
+      if (c.type === 'completed_runs' && meta.runs_completed >= c.count) {
+        this._applyUnlock(meta, ach, newUnlocks);
+      }
       if (c.type === 'ending_reached' && reason === 'completed' && endingType === c.ending) {
         this._applyUnlock(meta, ach, newUnlocks);
       }
@@ -158,6 +162,71 @@ class MetaProgressionSystem {
       meta.unlocked_dreams.push(ach.grants.dream_id);
     }
     list.push(ach);
+  }
+
+  static rollArchiveNote(allNotes, currentNight = 10) {
+    if (!allNotes || allNotes.length === 0) return null;
+    if (Math.random() > 0.40) return null;
+
+    const meta  = this.load();
+    const found = meta.archive_notes_found || [];
+
+    const eligible = allNotes.filter(n => {
+      if (found.includes(n.id)) return false;
+      const u = n.unlock || {};
+      if (u.type === 'random') return true;
+      if (u.type === 'on_night') return currentNight >= (u.min_night || 1);
+      return false;
+    });
+    if (eligible.length === 0) return null;
+
+    const note = eligible[Math.floor(Math.random() * eligible.length)];
+    meta.archive_notes_found = [...found, note.id];
+    this.save(meta);
+    return note;
+  }
+
+  static unlockNotesForEnding(allNotes, endingType) {
+    if (!allNotes) return [];
+    const meta  = this.load();
+    const found = meta.archive_notes_found || [];
+    const newly = [];
+
+    allNotes.forEach(n => {
+      if (found.includes(n.id)) return;
+      const u = n.unlock || {};
+      let unlock = false;
+      if (u.type === 'on_ending' && u.ending === endingType) unlock = true;
+      if (u.type === 'on_all_endings') {
+        const seen = [...(meta.endings_seen || [])];
+        if (!seen.includes(endingType)) seen.push(endingType);
+        if (['neutral', 'control', 'resistance'].every(e => seen.includes(e))) unlock = true;
+      }
+      if (unlock) { newly.push(n); found.push(n.id); }
+    });
+
+    meta.archive_notes_found = found;
+    this.save(meta);
+    return newly;
+  }
+
+  static unlockNotesForEvent(allNotes, eventName) {
+    if (!allNotes) return [];
+    const meta  = this.load();
+    const found = meta.archive_notes_found || [];
+    const newly = [];
+
+    allNotes.forEach(n => {
+      if (found.includes(n.id)) return;
+      const u = n.unlock || {};
+      if (u.type === 'on_event' && u.event === eventName) {
+        newly.push(n); found.push(n.id);
+      }
+    });
+
+    meta.archive_notes_found = found;
+    this.save(meta);
+    return newly;
   }
 
   static _rankGe(a, b) {

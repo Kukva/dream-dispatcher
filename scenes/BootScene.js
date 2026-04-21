@@ -42,7 +42,8 @@ class BootScene extends Phaser.Scene {
     this.load.json('dreams',            'data/dreams.json');
     this.load.json('dialogues',         'data/dialogues.json');
     this.load.json('lida_quips',        'data/lida_quips.json');
-    this.load.json('achievements', 'data/achievements.json');
+    this.load.json('achievements',    'data/achievements.json');
+    this.load.json('archive_notes',   'data/archive_notes.json');
   }
 
   create() {

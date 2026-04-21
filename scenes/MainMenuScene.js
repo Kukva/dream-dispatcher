@@ -27,10 +27,13 @@ class MainMenuScene extends Phaser.Scene {
       resolution: RESOLUTION
     }).setOrigin(0.5);
 
-    // Весь контентный блок (описание + 4 кнопки) центрируется между линиями y=160 и y=580
+    // Весь контентный блок (описание + кнопки) центрируется между линиями y=160 и y=580
     const LINE_TOP = 160, LINE_BOT = 580;
-    const DESC_H = 46, BTN_GAP = 30, BTN_STEP = 62, HALF_BTN = 20;
+    const DESC_H = 46, BTN_GAP = 24, BTN_STEP = 52, HALF_BTN = 20;
     const hasSave = SaveSystem.exists();
+    const meta = MetaProgressionSystem.load();
+    const archiveUnlocked = meta.unlocked_conditions.includes('ach_ending_neutral')
+      || meta.endings_seen.includes('neutral');
     const buttons = [
       { label: 'НОВАЯ ИГРА',  color: '#e8a838', hover: '#ffffff', cb: () => {
         SaveSystem.clear();
@@ -58,7 +61,16 @@ class MainMenuScene extends Phaser.Scene {
       { label: 'ОБ ИГРЕ',    color: '#7a8599', hover: '#d4cfc8', cb: () => {
         this.input.enabled = false;
         this.scene.launch('AboutScene', { from: 'MainMenuScene' });
-      }}
+      }},
+      { label: 'АРХИВ',
+        color: archiveUnlocked ? '#7a8599' : '#3a1515',
+        hover: archiveUnlocked ? '#d4cfc8' : '#3a1515',
+        cb: () => {
+          if (!archiveUnlocked) return;
+          this.input.enabled = false;
+          this.scene.launch('ArchiveScene', { from: 'MainMenuScene' });
+        }
+      }
     ];
     const totalH  = DESC_H + BTN_GAP + (buttons.length - 1) * BTN_STEP + HALF_BTN * 2;
     const blockTop = Math.round((LINE_TOP + LINE_BOT - totalH) / 2);
@@ -75,7 +87,32 @@ class MainMenuScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     buttons.forEach((btn, i) => {
-      this.makeButton(W / 2, Math.round(btn1Y + BTN_STEP * i), btn.label, btn.color, btn.hover, btn.cb);
+      const btnY = Math.round(btn1Y + BTN_STEP * i);
+      const refs = this.makeButton(W / 2, btnY, btn.label, btn.color, btn.hover, btn.cb);
+      if (btn.label === 'АРХИВ' && !archiveUnlocked) {
+        refs.lBrace.setAlpha(0);
+        refs.rBrace.setAlpha(0);
+        refs.lbl.setAlpha(0);
+        this._createArchiveHTMLGlitch(btnY);
+        refs.zone.removeAllListeners('pointerover');
+        refs.zone.removeAllListeners('pointerout');
+        refs.zone.removeAllListeners('pointerdown');
+        refs.zone.on('pointerover', () => {
+          if (this._archiveGlitchDiv) this._archiveGlitchDiv.classList.add('hov');
+        });
+        refs.zone.on('pointerout', () => {
+          if (this._archiveGlitchDiv) this._archiveGlitchDiv.classList.remove('hov');
+        });
+        refs.zone.on('pointerdown', () => {
+          const d = this._archiveGlitchDiv;
+          if (!d) return;
+          d.classList.remove('hov');
+          d.classList.add('locked-click');
+          this.time.delayedCall(450, () => {
+            if (this._archiveGlitchDiv) this._archiveGlitchDiv.classList.remove('locked-click');
+          });
+        });
+      }
     });
 
     this.add.text(W / 2, 650, 'мышь: клик для выбора / перетащить сон на клиента', {
@@ -85,7 +122,62 @@ class MainMenuScene extends Phaser.Scene {
       resolution: RESOLUTION
     }).setOrigin(0.5);
 
+    this.input.keyboard.on('keydown-F', (e) => {
+      if (e.ctrlKey && e.shiftKey) {
+        this.input.enabled = false;
+        this.scene.launch('AdminScene', { from: 'MainMenuScene' });
+      }
+    });
+
     this.cameras.main.fadeIn(400);
+  }
+
+  _createArchiveHTMLGlitch(gameY) {
+    const canvas = this.sys.game.canvas;
+
+    // Three spans mirror Phaser's lBrace / lbl / rBrace layout
+    const div = document.createElement('div');
+    div.className = 'chroma-glitch-btn';
+    div.style.display        = 'flex';
+    div.style.justifyContent = 'space-between';
+    div.style.alignItems     = 'center';
+    div.style.boxSizing      = 'border-box';
+    div.innerHTML = '<span>[</span><span>АРХИВ</span><span>]</span>';
+    document.body.appendChild(div);
+    this._archiveGlitchDiv = div;
+
+    const reposition = () => {
+      const rect = canvas.getBoundingClientRect();
+      const sx   = rect.width  / 1280;
+      const sy   = rect.height / 720;
+      const btnW = Math.round(320 * sx);
+      div.style.fontSize    = Math.round(26 * sx) + 'px';
+      div.style.width       = btnW + 'px';
+      div.style.paddingLeft = div.style.paddingRight = Math.round(6 * sx) + 'px';
+      div.style.left        = (rect.left + (640 - 160) * sx) + 'px';
+      div.style.top         = (rect.top  + gameY * sy) + 'px';
+      div.style.transform   = 'translateY(-50%)';
+    };
+    reposition();
+
+    this._archiveResizeFn = reposition;
+    window.addEventListener('resize', this._archiveResizeFn);
+
+    this.events.once('shutdown', () => {
+      if (this._archiveGlitchDiv) {
+        this._archiveGlitchDiv.remove();
+        this._archiveGlitchDiv = null;
+      }
+      window.removeEventListener('resize', this._archiveResizeFn);
+    });
+  }
+
+  update() {
+    if (this._archiveGlitchDiv) {
+      const overlayOpen = ['AboutScene', 'SettingsScene', 'AchievementsScene', 'ArchiveScene', 'AdminScene']
+        .some(k => this.scene.isActive(k));
+      this._archiveGlitchDiv.style.visibility = overlayOpen ? 'hidden' : 'visible';
+    }
   }
 
   makeButton(x, y, label, color, hoverColor, callback) {
@@ -100,5 +192,6 @@ class MainMenuScene extends Phaser.Scene {
     zone.on('pointerover', () => { lBrace.setColor(hoverColor); rBrace.setColor(hoverColor); lbl.setColor(hoverColor); });
     zone.on('pointerout',  () => { lBrace.setColor(color); rBrace.setColor(color); lbl.setColor(color); });
     zone.on('pointerdown', callback);
+    return { lBrace, rBrace, lbl, zone };
   }
 }

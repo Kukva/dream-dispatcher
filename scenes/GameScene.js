@@ -1297,7 +1297,8 @@ class GameScene extends Phaser.Scene {
   createAdminPanel() {
     // Все координаты — локальные относительно контейнера
     const PAW = 398, PAH = 88;
-    const INIT_X = 812, INIT_Y = 4;
+    const INIT_X = window.__adminPanelPos ? window.__adminPanelPos.x : 812;
+    const INIT_Y = window.__adminPanelPos ? window.__adminPanelPos.y : 4;
 
     const panel = this.add.container(INIT_X, INIT_Y);
     panel.setDepth(50).setVisible(false);
@@ -1375,6 +1376,13 @@ class GameScene extends Phaser.Scene {
       const s = SaveSystem.defaultSave();
       s.current_night = this._adminTargetNight;
       SaveSystem.save(s);
+      if (this._adminTargetNight >= 6) {
+        const m = MetaProgressionSystem.load();
+        if (!m.endings_seen.includes('neutral')) {
+          m.endings_seen.push('neutral');
+          MetaProgressionSystem.save(m);
+        }
+      }
       this.scene.start('GameScene', { night: this._adminTargetNight, score: 0 });
     });
 
@@ -1387,7 +1395,7 @@ class GameScene extends Phaser.Scene {
     const zone = this.add.zone(20, 700, 40, 40).setInteractive();
     zone.on('pointerdown', () => this.toggleAdminMode());
 
-    this.input.keyboard.on('keydown-D', (e) => {
+    this.input.keyboard.on('keydown-F', (e) => {
       if (e.ctrlKey && e.shiftKey) this.toggleAdminMode();
     });
 
@@ -1422,6 +1430,7 @@ class GameScene extends Phaser.Scene {
       if (dragging) {
         this.adminPanel.x = Phaser.Math.Clamp(ptr.x + ox, 0, 1280 - PAW);
         this.adminPanel.y = Phaser.Math.Clamp(ptr.y + oy, 0, 720 - PAH);
+        window.__adminPanelPos = { x: this.adminPanel.x, y: this.adminPanel.y };
       }
     });
 
@@ -1481,8 +1490,11 @@ class GameScene extends Phaser.Scene {
   // ── DREAM SELECTION ────────────────────────────────────
 
   buildAvailableDreams(clients, allDreams, maxSlots = 10) {
-    // special_control-сны: с ночи 6, если протокол не убран навсегда
-    const showSpecial = this.night >= 6 && !this._controlPermanentlyRefused;
+    // special_control-сны: с ночи 6, после нейтральной концовки и если протокол не убран
+    const _meta = MetaProgressionSystem.load();
+    const showSpecial = this.night >= 6
+      && !this._controlPermanentlyRefused
+      && (_meta.endings_seen.includes('neutral') || this.adminVisible);
     const dreamsForNight = showSpecial
       ? allDreams
       : allDreams.filter(d => !d.special_control);

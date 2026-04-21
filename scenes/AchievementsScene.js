@@ -31,8 +31,10 @@ class AchievementsScene extends Phaser.Scene {
       resolution: RESOLUTION
     }).setOrigin(0.5);
 
-    const achievements = MetaProgressionSystem.getAchievements();
-    const unlocked = achievements.filter(a => a.unlocked).length;
+    const achievements  = MetaProgressionSystem.getAchievements();
+    const unlockedIds   = achievements.filter(a => a.unlocked).map(a => a.id);
+    this._unlockedIds   = unlockedIds;
+    const unlocked      = unlockedIds.length;
 
     this.add.text(W / 2, 95, `${unlocked} / ${achievements.length} разблокировано`, {
       fontFamily: "'IBM Plex Mono', monospace",
@@ -95,7 +97,7 @@ class AchievementsScene extends Phaser.Scene {
       fontSize: '22px',
       color: '#7a8599',
       resolution: RESOLUTION
-    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+    }).setOrigin(0.5).setDepth(20).setInteractive({ useHandCursor: true });
     back.on('pointerover', () => back.setColor('#d4cfc8'));
     back.on('pointerout',  () => back.setColor('#7a8599'));
     back.on('pointerdown', () => this._close());
@@ -103,6 +105,18 @@ class AchievementsScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-ESC', () => this._close());
 
     this.cameras.main.fadeIn(300);
+  }
+
+  _canClickAberration(ach) {
+    const ids = this._unlockedIds || [];
+    const endingIds = ['ach_ending_neutral', 'ach_ending_control', 'ach_ending_resistance'];
+    if (ach.id === 'ach_all_endings') {
+      return endingIds.every(id => ids.includes(id));
+    }
+    if (endingIds.includes(ach.id)) {
+      return ids.includes('ach_first_run');
+    }
+    return true;
   }
 
   _drawScrollbar() {
@@ -117,20 +131,185 @@ class AchievementsScene extends Phaser.Scene {
   }
 
   _drawCard(x, y, w, h, ach, container) {
-    const col   = parseInt(ach.color, 16);
-    const bgCol = parseInt(ach.bg, 16);
-    const objs  = [];
+    const col    = parseInt(ach.color, 16);
+    const bgCol  = parseInt(ach.bg, 16);
+    const objs   = [];
+    const cx     = x + w / 2;
+    const iconY  = y + 12;
+    const iconSize = 52;
 
+    // ── SPECIAL: aberration locked card ─────────────────────
+    if (!ach.unlocked && ach.aberration) {
+      const sub = this.add.container(0, 0);
+
+      // Card: static, never redrawn
+      const cardGfx = this.add.graphics();
+      cardGfx.fillStyle(0x0d1117);
+      cardGfx.fillRect(x, y, w, h);
+      cardGfx.lineStyle(1, 0x1e2d45, 1);
+      cardGfx.strokeRect(x, y, w, h);
+
+      // Icon box fill (static)
+      const ibgFill = this.add.graphics();
+      ibgFill.fillStyle(0x1a2233);
+      ibgFill.fillRect(cx - iconSize / 2, iconY, iconSize, iconSize);
+
+      // Icon box border: animated layers (cyan back → red → main front)
+      const bCyan = this.add.graphics().setAlpha(0);
+      const bRed  = this.add.graphics().setAlpha(0);
+      const bMain = this.add.graphics();
+
+      const redrawIbg = (mainCol, rOx, rAlpha, cOx, cAlpha) => {
+        bMain.clear();
+        bMain.lineStyle(1, mainCol);
+        bMain.strokeRect(cx - iconSize / 2, iconY, iconSize, iconSize);
+
+        bRed.setAlpha(rAlpha);
+        bRed.clear();
+        if (rAlpha > 0) {
+          bRed.lineStyle(1, 0xff3250);
+          bRed.strokeRect(cx - iconSize / 2 + rOx, iconY, iconSize, iconSize);
+        }
+
+        bCyan.setAlpha(cAlpha);
+        bCyan.clear();
+        if (cAlpha > 0) {
+          bCyan.lineStyle(1, 0x00d4f0);
+          bCyan.strokeRect(cx - iconSize / 2 + cOx, iconY, iconSize, iconSize);
+        }
+      };
+      redrawIbg(0x2e4057, 0, 0, 0, 0);
+
+      const qMark = this.add.text(cx, iconY + iconSize / 2, '?', {
+        fontFamily: "'IBM Plex Mono', monospace",
+        fontSize: '28px', color: '#1e2d45', resolution: RESOLUTION
+      }).setOrigin(0.5, 0.5);
+
+      // Name: main + two simultaneous ghost copies (CSS drop-shadow style)
+      const nameCyan = this.add.text(cx - 2, iconY + iconSize + 12, '???', {
+        fontFamily: "'IBM Plex Mono', monospace",
+        fontSize: fs(12), color: '#00d4f0', fontStyle: 'bold', resolution: RESOLUTION
+      }).setOrigin(0.5, 0).setAlpha(0);
+      const nameRed = this.add.text(cx + 2, iconY + iconSize + 12, '???', {
+        fontFamily: "'IBM Plex Mono', monospace",
+        fontSize: fs(12), color: '#ff3250', fontStyle: 'bold', resolution: RESOLUTION
+      }).setOrigin(0.5, 0).setAlpha(0);
+      const nameTxt = this.add.text(cx, iconY + iconSize + 12, '???', {
+        fontFamily: "'IBM Plex Mono', monospace",
+        fontSize: fs(12), color: '#1e2d45', fontStyle: 'bold', resolution: RESOLUTION
+      }).setOrigin(0.5, 0);
+
+      const descCyan = this.add.text(cx - 2, iconY + iconSize + 30, '', {
+        fontFamily: "'IBM Plex Mono', monospace",
+        fontSize: fs(10), color: '#00d4f0',
+        wordWrap: { width: w - 20 }, align: 'center', resolution: RESOLUTION
+      }).setOrigin(0.5, 0).setAlpha(0);
+      const descRed = this.add.text(cx + 2, iconY + iconSize + 30, '', {
+        fontFamily: "'IBM Plex Mono', monospace",
+        fontSize: fs(10), color: '#ff3250',
+        wordWrap: { width: w - 20 }, align: 'center', resolution: RESOLUTION
+      }).setOrigin(0.5, 0).setAlpha(0);
+      const descTxt = this.add.text(cx, iconY + iconSize + 30, '', {
+        fontFamily: "'IBM Plex Mono', monospace",
+        fontSize: fs(10), color: '#3a5060',
+        wordWrap: { width: w - 20 }, align: 'center', resolution: RESOLUTION
+      }).setOrigin(0.5, 0).setAlpha(0);
+
+      const canClick = this._canClickAberration(ach);
+      const hintLbl = this.add.text(cx, y + h - 16, '[ кликни ]', {
+        fontFamily: "'IBM Plex Mono', monospace",
+        fontSize: '9px', color: '#2e4057', resolution: RESOLUTION
+      }).setOrigin(0.5, 0.5).setAlpha(canClick ? 1 : 0);
+
+      sub.add([cardGfx, ibgFill, bCyan, bRed, bMain,
+               qMark, nameCyan, nameRed, nameTxt, descCyan, descRed, descTxt, hintLbl]);
+
+      // Multi-frame burst on icon box border + name text (card border stays static)
+      const doBurst = () => {
+        redrawIbg(0x3a5a70,  2, 0.9, -2, 0.9);
+        nameRed.setAlpha(0.8); nameCyan.setAlpha(0.8); nameTxt.setColor('#5a8aaa');
+        this.time.delayedCall(80, () => {
+          redrawIbg(0x3a5a70, -3, 1.0,  3, 1.0);
+          this.time.delayedCall(80, () => {
+            redrawIbg(0x2e4057,  1, 0.4, -1, 0.4);
+            nameTxt.setColor('#2e4057');
+            this.time.delayedCall(80, () => {
+              redrawIbg(0x2e4057,  0, 0,   0, 0);
+              nameRed.setAlpha(0); nameCyan.setAlpha(0);
+              this.time.delayedCall(80, () => {
+                redrawIbg(0x2e4057, -2, 0.65, 2, 0.65);
+                nameRed.setAlpha(0.5); nameCyan.setAlpha(0.5);
+                this.time.delayedCall(80, () => {
+                  redrawIbg(0x2e4057, 0, 0, 0, 0);
+                  nameRed.setAlpha(0); nameCyan.setAlpha(0);
+                  nameTxt.setColor('#1e2d45');
+                  this.time.delayedCall(Phaser.Math.Between(3100, 4500), doBurst);
+                });
+              });
+            });
+          });
+        });
+      };
+      this.time.delayedCall(Phaser.Math.Between(400, 1600), doBurst);
+
+      if (canClick) {
+        let descVisible = false;
+        const GLITCH = '|/\\!?#@╬╫';
+        const zone = this.add.zone(cx, y + h / 2, w, h)
+          .setInteractive({ useHandCursor: true })
+          .on('pointerdown', () => {
+            if (descVisible) return;
+            descVisible = true;
+            const glitched = ach.description.split('').map(c =>
+              c !== ' ' && Math.random() < 0.28
+                ? GLITCH[Math.floor(Math.random() * GLITCH.length)] : c
+            ).join('');
+            descTxt.setText(glitched).setAlpha(1);
+            descRed.setText(glitched).setAlpha(0);
+            descCyan.setText(glitched).setAlpha(0);
+            hintLbl.setAlpha(0);
+
+            // Periodic aberration bursts while visible (same style as name)
+            const descBurst = () => {
+              if (!descVisible) return;
+              const b = glitched.split('').map(c =>
+                c !== ' ' && Math.random() < 0.4
+                  ? GLITCH[Math.floor(Math.random() * GLITCH.length)] : c
+              ).join('');
+              descTxt.setText(b).setColor('#5a8aaa');
+              descRed.setText(b).setAlpha(0.8);
+              descCyan.setText(b).setAlpha(0.8);
+              this.time.delayedCall(100, () => {
+                if (!descVisible) return;
+                descTxt.setText(glitched).setColor('#3a5060');
+                descRed.setAlpha(0); descCyan.setAlpha(0);
+                this.time.delayedCall(Phaser.Math.Between(700, 1400), descBurst);
+              });
+            };
+            this.time.delayedCall(Phaser.Math.Between(300, 800), descBurst);
+
+            this.time.delayedCall(3000, () => {
+              descTxt.setText('').setAlpha(0).setColor('#3a5060');
+              descRed.setText('').setAlpha(0);
+              descCyan.setText('').setAlpha(0);
+              hintLbl.setAlpha(1);
+              descVisible = false;
+            });
+          });
+        sub.add(zone);
+      }
+
+      container.add(sub);
+      return;
+    }
+
+    // ── STANDARD CARD ────────────────────────────────────────
     const cardGfx = this.add.graphics();
     cardGfx.fillStyle(ach.unlocked ? bgCol : 0x0d1117);
     cardGfx.fillRect(x, y, w, h);
     cardGfx.lineStyle(1, ach.unlocked ? col : 0x1e2d45, 1);
     cardGfx.strokeRect(x, y, w, h);
     objs.push(cardGfx);
-
-    const cx      = x + w / 2;
-    const iconY   = y + 12;
-    const iconSize = 52;
 
     if (ach.unlocked) {
       const ibgGfx = this.add.graphics();
@@ -146,19 +325,13 @@ class AchievementsScene extends Phaser.Scene {
 
       objs.push(this.add.text(cx, iconY + iconSize + 12, ach.name, {
         fontFamily: "'IBM Plex Mono', monospace",
-        fontSize: fs(12),
-        color: '#' + ach.color,
-        fontStyle: 'bold',
-        resolution: RESOLUTION
+        fontSize: fs(12), color: '#' + ach.color, fontStyle: 'bold', resolution: RESOLUTION
       }).setOrigin(0.5, 0));
 
       objs.push(this.add.text(cx, iconY + iconSize + 30, ach.description, {
         fontFamily: "'IBM Plex Mono', monospace",
-        fontSize: fs(10),
-        color: '#7a8599',
-        wordWrap: { width: w - 20 },
-        align: 'center',
-        resolution: RESOLUTION
+        fontSize: fs(10), color: '#7a8599',
+        wordWrap: { width: w - 20 }, align: 'center', resolution: RESOLUTION
       }).setOrigin(0.5, 0));
 
       if (ach.grants && ach.grants.dream_id) {
@@ -168,13 +341,13 @@ class AchievementsScene extends Phaser.Scene {
         objs.push(rewardBg);
         objs.push(this.add.text(cx, y + h - 16, '★ сон разблокирован', {
           fontFamily: "'IBM Plex Mono', monospace",
-          fontSize: '9px',
-          color: '#' + ach.color,
-          resolution: RESOLUTION
+          fontSize: '9px', color: '#' + ach.color, resolution: RESOLUTION
         }).setOrigin(0.5, 0.5));
       }
 
     } else {
+      const isSecret = ach.secret;
+
       const ibgGfx = this.add.graphics();
       ibgGfx.fillStyle(0x1a2233);
       ibgGfx.fillRect(cx - iconSize / 2, iconY, iconSize, iconSize);
@@ -184,39 +357,56 @@ class AchievementsScene extends Phaser.Scene {
 
       objs.push(this.add.text(cx, iconY + iconSize / 2, '?', {
         fontFamily: "'IBM Plex Mono', monospace",
-        fontSize: '28px',
-        color: '#2e4057',
-        resolution: RESOLUTION
+        fontSize: '28px', color: '#2e4057', resolution: RESOLUTION
       }).setOrigin(0.5, 0.5));
 
       objs.push(this.add.text(cx, iconY + iconSize + 12,
-        ach.secret ? '???' : ach.name, {
+        isSecret ? '???' : ach.name, {
         fontFamily: "'IBM Plex Mono', monospace",
-        fontSize: fs(12),
-        color: '#2e4057',
-        fontStyle: 'bold',
-        resolution: RESOLUTION
+        fontSize: fs(12), color: '#2e4057', fontStyle: 'bold', resolution: RESOLUTION
       }).setOrigin(0.5, 0));
 
       objs.push(this.add.text(cx, iconY + iconSize + 30,
-        ach.secret ? '???' : ach.description, {
+        isSecret ? '???' : ach.description, {
         fontFamily: "'IBM Plex Mono', monospace",
-        fontSize: fs(10),
-        color: '#1e2d45',
-        wordWrap: { width: w - 20 },
-        align: 'center',
-        resolution: RESOLUTION
+        fontSize: fs(10), color: '#1e2d45',
+        wordWrap: { width: w - 20 }, align: 'center', resolution: RESOLUTION
       }).setOrigin(0.5, 0));
 
       objs.push(this.add.text(cx, y + h - 16, 'заблокировано', {
         fontFamily: "'IBM Plex Mono', monospace",
-        fontSize: '9px',
-        color: '#1e2d45',
-        resolution: RESOLUTION
+        fontSize: '9px', color: '#1e2d45', resolution: RESOLUTION
       }).setOrigin(0.5, 0.5));
     }
 
     container.add(objs);
+  }
+
+  // Периодически слегка портит текст (читаемо, но лагает)
+  _softGlitch(obj, originalText) {
+    const GLITCH = '|/\\!?#@';
+    const corrupt = () => originalText.split('').map(c =>
+      c !== ' ' && Math.random() < 0.22
+        ? GLITCH[Math.floor(Math.random() * GLITCH.length)] : c
+    ).join('');
+
+    const runBurst = () => {
+      const steps = Phaser.Math.Between(2, 4);
+      let step = 0;
+      this.time.addEvent({
+        delay: 65, repeat: steps,
+        callback: () => {
+          step++;
+          if (step > steps) {
+            obj.setText(originalText);
+            this.time.delayedCall(Phaser.Math.Between(1800, 3800), runBurst);
+            return;
+          }
+          obj.setText(corrupt());
+        }
+      });
+    };
+    this.time.delayedCall(Phaser.Math.Between(400, 1400), runBurst);
   }
 
   // ── ICON DRAWING ──────────────────────────────────────────
