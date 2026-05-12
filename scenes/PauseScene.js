@@ -3,6 +3,10 @@ class PauseScene extends Phaser.Scene {
     super('PauseScene');
   }
 
+  init(data) {
+    this.callerScene = data.from || 'GameScene';
+  }
+
   create() {
     const W = 1280, H = 720;
 
@@ -86,13 +90,19 @@ class PauseScene extends Phaser.Scene {
   }
 
   resume() {
-    this.scene.resume('GameScene');
+    if (this.scene.isSleeping(this.callerScene)) {
+      this.scene.wake(this.callerScene);
+    } else {
+      this.scene.resume(this.callerScene);
+    }
     this.scene.stop('PauseScene');
   }
 
   openAchievements() {
-    this.input.enabled = false;
+    if (this._achOpen) return;
+    this._achOpen = true;
     this.scene.launch('AchievementsScene', { from: 'PauseScene' });
+    this.scene.bringToTop('AchievementsScene');
   }
 
   openSettings() {
@@ -106,7 +116,7 @@ class PauseScene extends Phaser.Scene {
 
   quit() {
     this.scene.stop('PauseScene');
-    this.scene.stop('GameScene');
+    this.scene.stop(this.callerScene);
     this.scene.start('MainMenuScene');
   }
 }

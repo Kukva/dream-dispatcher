@@ -268,7 +268,7 @@ class NightSummaryScene extends Phaser.Scene {
     // ── BUTTONS ───────────────────────────────────────
     const isLastNight = this.night >= 10;
     if (!isLastNight) {
-      this.makeButton(W / 2, 638, '[ СЛЕДУЮЩАЯ НОЧЬ ]', '#e8a838', '#ffffff', () => {
+      this.makeButton(W / 2, 618, '[ СЛЕДУЮЩАЯ НОЧЬ ]', '#e8a838', '#ffffff', () => {
         if (this.popup) return;
         this.cameras.main.fadeOut(300);
         this.cameras.main.once('camerafadeoutcomplete', () => {
@@ -296,7 +296,7 @@ class NightSummaryScene extends Phaser.Scene {
         });
       });
     } else {
-      this.makeButton(W / 2, 638, '[ ЗАВЕРШИТЬ СМЕНУ ]', '#e8a838', '#ffffff', () => {
+      this.makeButton(W / 2, 618, '[ ЗАВЕРШИТЬ СМЕНУ ]', '#e8a838', '#ffffff', () => {
         if (this.popup) return;
         this.cameras.main.fadeOut(300);
         this.cameras.main.once('camerafadeoutcomplete', () => {
@@ -307,7 +307,18 @@ class NightSummaryScene extends Phaser.Scene {
       });
     }
 
-    this.makeButton(W / 2, 682, '[ ГЛАВНОЕ МЕНЮ ]', '#7a8599', '#d4cfc8', () => {
+    // Кнопка возврата в кабинет (пропустить — побыть в комнате перед следующей ночью)
+    if (!isLastNight) {
+      this.makeButton(W / 2, 655, '[ В КАБИНЕТ ]', '#4a6a8a', '#7ab8e8', () => {
+        if (this.popup) return;
+        this.cameras.main.fadeOut(300);
+        this.cameras.main.once('camerafadeoutcomplete', () => {
+          this.scene.start('RoomScene', { night: this.night + 1, score: this.score });
+        });
+      });
+    }
+
+    this.makeButton(W / 2, isLastNight ? 655 : 692, '[ ГЛАВНОЕ МЕНЮ ]', '#7a8599', '#d4cfc8', () => {
       if (this.popup) return;
       this.cameras.main.fadeOut(300);
       this.cameras.main.once('camerafadeoutcomplete', () => {
@@ -407,7 +418,7 @@ class NightSummaryScene extends Phaser.Scene {
 
   _showUnlockNotifications(unlocks) {
     const W = 1280;
-    const PW = 660, PH = unlocks.length * 28 + 20;
+    const rowH = 46, PW = 660, PH = unlocks.length * rowH + 20;
     const PX = W / 2 - PW / 2, PY = 16;
 
     const panel = this.add.container(0, 0).setDepth(90).setAlpha(0);
@@ -420,10 +431,17 @@ class NightSummaryScene extends Phaser.Scene {
     panel.add(bg);
 
     unlocks.forEach((u, i) => {
-      panel.add(this.add.text(W / 2, PY + 10 + i * 28, `★  ${u.notify}`, {
+      const baseY = PY + 10 + i * rowH;
+      panel.add(this.add.text(W / 2, baseY, `★  «${u.name}»`, {
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize: '13px', color: '#4caf82', resolution: RESOLUTION
       }).setOrigin(0.5, 0));
+      if (u.grants) {
+        panel.add(this.add.text(W / 2, baseY + 20, u.notify, {
+          fontFamily: "'IBM Plex Mono', monospace",
+          fontSize: '11px', color: '#2e9a5c', resolution: RESOLUTION
+        }).setOrigin(0.5, 0));
+      }
     });
 
     this.tweens.add({

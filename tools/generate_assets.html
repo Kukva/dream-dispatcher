@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Dream Dispatcher — Asset Generator</title>
+  <style>
+    body { background: #0d1117; color: #d4cfc8; font-family: monospace; padding: 32px; }
+    h1   { color: #e8a838; font-size: 20px; margin-bottom: 24px; }
+    .asset { display: inline-block; margin: 16px; vertical-align: top; text-align: center; }
+    canvas { display: block; border: 1px solid #2e4057; image-rendering: pixelated; }
+    a.dl { display: block; margin-top: 8px; color: #7ab8e8; font-size: 13px; cursor: pointer; }
+    a.dl:hover { color: #fff; }
+    p.note { color: #7a8599; font-size: 12px; max-width: 640px; line-height: 1.6; margin-bottom: 32px; }
+    .sep { color: #2e4057; margin: 24px 0; }
+  </style>
+</head>
+<body>
+<h1>Dream Dispatcher — Asset Generator</h1>
+<p class="note">
+  Открой этот файл в браузере через http://localhost:8000/tools/generate_assets.html<br>
+  Скачай каждый ассет и помести его в папку <strong>assets/portraits/</strong> или <strong>assets/backgrounds/</strong>.<br>
+  Делать это нужно только один раз при изменении исходного кода генераторов.
+</p>
+
+<div id="assets"></div>
+
+<script>
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return c;
+}
+
+function downloadCanvas(canvas, filename) {
+  const a = document.createElement('a');
+  a.href = canvas.toDataURL('image/png');
+  a.download = filename;
+  a.click();
+}
+
+function addAsset(label, canvas, filename, folder) {
+  const wrap = document.createElement('div');
+  wrap.className = 'asset';
+
+  const title = document.createElement('div');
+  title.style.cssText = 'color:#e8a838;font-size:12px;margin-bottom:6px;';
+  title.textContent = label;
+
+  // Preview at 2× for readability
+  const preview = document.createElement('canvas');
+  preview.width  = canvas.width  * 2;
+  preview.height = canvas.height * 2;
+  preview.style.imageRendering = 'pixelated';
+  preview.getContext('2d').drawImage(canvas, 0, 0, preview.width, preview.height);
+
+  const link = document.createElement('a');
+  link.className = 'dl';
+  link.textContent = `↓ Скачать → assets/${folder}/${filename}`;
+  link.onclick = () => downloadCanvas(canvas, filename);
+
+  const path = document.createElement('div');
+  path.style.cssText = 'color:#4a6080;font-size:10px;margin-top:4px;';
+  path.textContent = `assets/${folder}/${filename}`;
+
+  wrap.appendChild(title);
+  wrap.appendChild(preview);
+  wrap.appendChild(link);
+  wrap.appendChild(path);
+  document.getElementById('assets').appendChild(wrap);
+}
+
+// ── Portrait: Рина ────────────────────────────────────────────────────────────
+
+function drawRina() {
+  const W = 96, H = 128;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+
+  // Background
+  ctx.fillStyle = '#1a2233';
+  ctx.fillRect(0, 0, W, H);
+
+  // Wall texture — vertical lines
+  ctx.strokeStyle = 'rgba(46,64,87,0.25)';
+  ctx.lineWidth = 1;
+  for (let x = 8; x < W; x += 12) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+
+  // Hair (dark, swept back)
+  ctx.fillStyle = '#1c1008';
+  ctx.beginPath();
+  ctx.ellipse(48, 36, 26, 30, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(22, 28, 8, 20);
+  ctx.fillRect(66, 28, 8, 20);
+  ctx.beginPath();
+  ctx.moveTo(38, 18); ctx.lineTo(48, 10); ctx.lineTo(58, 18);
+  ctx.fill();
+
+  // Neck
+  ctx.fillStyle = '#c9a882';
+  ctx.fillRect(42, 62, 12, 16);
+
+  // Face
+  ctx.fillStyle = '#d4b896';
+  ctx.beginPath();
+  ctx.ellipse(48, 44, 18, 22, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cheek shadow
+  ctx.fillStyle = 'rgba(180,130,100,0.3)';
+  ctx.beginPath(); ctx.ellipse(36, 50, 6, 5, -0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(60, 50, 6, 5,  0.3, 0, Math.PI * 2); ctx.fill();
+
+  // Eyebrows
+  ctx.fillStyle = '#3a2010';
+  ctx.fillRect(36, 36, 10, 2);
+  ctx.fillRect(50, 36, 10, 2);
+
+  // Eye whites
+  ctx.fillStyle = '#e8e0d8';
+  ctx.fillRect(37, 40, 8, 5);
+  ctx.fillRect(51, 40, 8, 5);
+
+  // Irises (amber)
+  ctx.fillStyle = '#c4821a';
+  ctx.fillRect(39, 41, 4, 4);
+  ctx.fillRect(53, 41, 4, 4);
+
+  // Pupils
+  ctx.fillStyle = '#0d0906';
+  ctx.fillRect(40, 42, 2, 2);
+  ctx.fillRect(54, 42, 2, 2);
+
+  // Eyelid lines
+  ctx.strokeStyle = '#3a2010';
+  ctx.lineWidth = 0.8;
+  ctx.strokeRect(37, 40, 8, 5);
+  ctx.strokeRect(51, 40, 8, 5);
+
+  // Nose
+  ctx.fillStyle = 'rgba(160,110,80,0.5)';
+  ctx.fillRect(46, 49, 4, 3);
+  ctx.fillRect(44, 51, 2, 2);
+  ctx.fillRect(50, 51, 2, 2);
+
+  // Lips
+  ctx.fillStyle = '#b07060';
+  ctx.fillRect(40, 57, 16, 3);
+  ctx.fillStyle = '#c88070';
+  ctx.fillRect(41, 55, 14, 3);
+  ctx.fillStyle = '#7a4030';
+  ctx.fillRect(42, 57, 12, 1);
+
+  // Jacket body
+  ctx.fillStyle = '#0f1822';
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  ctx.lineTo(0, 88);
+  ctx.lineTo(28, 78);
+  ctx.lineTo(36, 76);
+  ctx.lineTo(48, 80);
+  ctx.lineTo(60, 76);
+  ctx.lineTo(68, 78);
+  ctx.lineTo(W, 88);
+  ctx.lineTo(W, H);
+  ctx.fill();
+
+  // Collar flaps
+  ctx.fillStyle = '#162030';
+  ctx.beginPath();
+  ctx.moveTo(36, 76); ctx.lineTo(48, 90); ctx.lineTo(30, 88); ctx.lineTo(22, 80); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(60, 76); ctx.lineTo(48, 90); ctx.lineTo(66, 88); ctx.lineTo(74, 80); ctx.fill();
+
+  // Collar gold trim
+  ctx.strokeStyle = '#c4921a';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(22, 80); ctx.lineTo(36, 76); ctx.lineTo(48, 90); ctx.lineTo(60, 76); ctx.lineTo(74, 80);
+  ctx.stroke();
+
+  // Shoulder panels
+  ctx.fillStyle = '#1e2e42';
+  ctx.fillRect(0, 88, 22, H - 88);
+  ctx.fillRect(74, 88, W - 74, H - 88);
+
+  // Badge
+  ctx.fillStyle = '#c4921a';
+  ctx.fillRect(62, 84, 5, 5);
+  ctx.strokeStyle = '#e8a838';
+  ctx.lineWidth = 0.5;
+  ctx.strokeRect(62, 84, 5, 5);
+
+  // Desk lamp ambient glow
+  const grad = ctx.createRadialGradient(48, H, 0, 48, H, 60);
+  grad.addColorStop(0, 'rgba(232,168,56,0.08)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Border
+  ctx.strokeStyle = '#2e4057';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, W - 2, H - 2);
+
+  return c;
+}
+
+// ── Background: Бюро ─────────────────────────────────────────────────────────
+
+// Seeded pseudo-random for reproducible wear patterns
+function makeRng(seed) {
+  let s = seed;
+  return () => { s = (s * 1664525 + 1013904223) & 0xffffffff; return (s >>> 0) / 0xffffffff; };
+}
+
+function drawBureauBg() {
+  const W = 1280, H = 720;
+  const WALL_H = 575;
+  const rng = makeRng(42);
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+
+  // ── Base wall (#1e2129) ───────────────────────────────────────────────────
+  ctx.fillStyle = '#1e2129';
+  ctx.fillRect(0, 0, W, WALL_H);
+
+  // ── Vertical panels ───────────────────────────────────────────────────────
+  const PANEL_W = 158, GROOVE_W = 4, STEP = PANEL_W + GROOVE_W;
+  for (let i = 0; i * STEP < W + STEP; i++) {
+    const px = i * STEP;
+    const pg = ctx.createLinearGradient(px, 0, px + PANEL_W, 0);
+    pg.addColorStop(0,    '#181b22');
+    pg.addColorStop(0.1,  '#1e2129');
+    pg.addColorStop(0.5,  '#23262f');
+    pg.addColorStop(0.9,  '#1e2129');
+    pg.addColorStop(1,    '#181b22');
+    ctx.fillStyle = pg;
+    ctx.fillRect(px, 0, PANEL_W, WALL_H);
+
+    // Groove
+    ctx.fillStyle = '#0e1016';
+    ctx.fillRect(px + PANEL_W, 0, GROOVE_W, WALL_H);
+
+    // Highlight sliver on left edge
+    ctx.fillStyle = 'rgba(255,255,255,0.03)';
+    ctx.fillRect(px + 1, 0, 1, WALL_H);
+  }
+
+  // ── Wear: paint chips & stains ────────────────────────────────────────────
+  for (let i = 0; i < 38; i++) {
+    const x = rng() * W, y = rng() * WALL_H;
+    const w = 4 + rng() * 22, h = 3 + rng() * 14;
+    const alpha = 0.06 + rng() * 0.12;
+    // Darker chip (exposed wall underneath)
+    ctx.fillStyle = `rgba(12,13,17,${alpha})`;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + w * 0.6, y - h * 0.3);
+    ctx.lineTo(x + w, y + h * 0.2);
+    ctx.lineTo(x + w * 0.8, y + h);
+    ctx.lineTo(x + 0.1 * w, y + h * 0.8);
+    ctx.closePath();
+    ctx.fill();
+    // Lighter paint edge
+    ctx.fillStyle = `rgba(60,65,78,${alpha * 0.5})`;
+    ctx.fillRect(x, y, 2, h * 0.4);
+  }
+
+  // Water/damp stains — vertical streaks on panels
+  for (let i = 0; i < 10; i++) {
+    const x = rng() * W, y = rng() * WALL_H * 0.5;
+    const stainH = 40 + rng() * 120, stainW = 6 + rng() * 18;
+    const sg = ctx.createLinearGradient(x, y, x, y + stainH);
+    sg.addColorStop(0, 'rgba(10,12,16,0)');
+    sg.addColorStop(0.3, `rgba(10,12,16,${0.08 + rng() * 0.1})`);
+    sg.addColorStop(1, 'rgba(10,12,16,0)');
+    ctx.fillStyle = sg;
+    ctx.fillRect(x - stainW / 2, y, stainW, stainH);
+  }
+
+  // ── Cobweb — bottom-left corner (organic, asymmetric) ────────────────────
+  function drawCobweb(cx, cy, rng, maxR, alpha) {
+    // Irregular spokes with random angle offsets and lengths
+    const NUM = 9;
+    const spokeAngles = [];
+    const spokeLengths = [];
+    for (let i = 0; i < NUM; i++) {
+      // Spread across ~110° pointing into the corner (down-right from corner)
+      const baseA = (i / (NUM - 1)) * Math.PI * 0.62 + 0.05;
+      spokeAngles.push(baseA + (rng() - 0.5) * 0.18);
+      spokeLengths.push(maxR * (0.6 + rng() * 0.5));
+    }
+
+    ctx.strokeStyle = `rgba(190,192,200,${alpha})`;
+    ctx.lineWidth = 0.6;
+
+    // Draw spokes
+    spokeAngles.forEach((a, i) => {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(a) * spokeLengths[i], cy + Math.sin(a) * spokeLengths[i]);
+      ctx.stroke();
+    });
+
+    // Draw irregular rings — each ring point is at a random fraction of spoke length
+    const RINGS = 6;
+    for (let r = 1; r <= RINGS; r++) {
+      const t = r / RINGS;
+      const pts = spokeAngles.map((a, i) => {
+        const jitter = (rng() - 0.5) * 0.12; // angle wobble
+        const lenFrac = t * (0.85 + rng() * 0.3);
+        return [
+          cx + Math.cos(a + jitter) * spokeLengths[i] * lenFrac,
+          cy + Math.sin(a + jitter) * spokeLengths[i] * lenFrac
+        ];
+      });
+
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      // Bezier curves between ring points for organic look
+      for (let i = 1; i < pts.length; i++) {
+        const [px, py] = pts[i - 1];
+        const [nx, ny] = pts[i];
+        const cpx = (px + nx) / 2 + (rng() - 0.5) * 10;
+        const cpy = (py + ny) / 2 + (rng() - 0.5) * 10;
+        ctx.quadraticCurveTo(cpx, cpy, nx, ny);
+      }
+      ctx.strokeStyle = `rgba(190,192,200,${alpha * (0.5 + r * 0.08)})`;
+      ctx.stroke();
+    }
+
+    // Dangling thread
+    const da = spokeAngles[3] + 0.1;
+    const dl = spokeLengths[3] * 0.55;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(da) * dl, cy + Math.sin(da) * dl);
+    ctx.lineTo(cx + Math.cos(da) * dl + (rng()-0.5)*6, cy + Math.sin(da) * dl + 18 + rng()*12);
+    ctx.strokeStyle = `rgba(190,192,200,${alpha * 0.5})`;
+    ctx.stroke();
+  }
+
+  // Main cobweb — bottom-left corner
+  drawCobweb(0, H, rng, 130, 0.22);
+  // Secondary smaller one slightly inward
+  drawCobweb(18, H - 30, rng, 70, 0.13);
+
+  // ── Baseboard ─────────────────────────────────────────────────────────────
+  const bbg = ctx.createLinearGradient(0, WALL_H - 20, 0, WALL_H + 4);
+  bbg.addColorStop(0, '#2a2d36');
+  bbg.addColorStop(0.5, '#16181f');
+  bbg.addColorStop(1, '#0a0b0e');
+  ctx.fillStyle = bbg;
+  ctx.fillRect(0, WALL_H - 20, W, 26);
+
+  // Scuff marks on baseboard
+  for (let i = 0; i < 14; i++) {
+    const x = rng() * W, bw = 8 + rng() * 40;
+    ctx.fillStyle = `rgba(0,0,0,${0.15 + rng() * 0.2})`;
+    ctx.fillRect(x, WALL_H - 16, bw, 6 + rng() * 8);
+  }
+
+  // ── Floor ─────────────────────────────────────────────────────────────────
+  ctx.fillStyle = '#181410';
+  ctx.fillRect(0, WALL_H, W, H - WALL_H);
+
+  // Floor planks
+  const PLANK_H = 18;
+  for (let i = 0; i * PLANK_H < H - WALL_H; i++) {
+    const y = WALL_H + i * PLANK_H;
+    const fg = ctx.createLinearGradient(0, y, 0, y + PLANK_H);
+    fg.addColorStop(0, '#1c1812');
+    fg.addColorStop(0.7, '#181410');
+    fg.addColorStop(1, '#100e0b');
+    ctx.fillStyle = fg;
+    ctx.fillRect(0, y, W, PLANK_H - 1);
+    ctx.fillStyle = '#0a0806';
+    ctx.fillRect(0, y + PLANK_H - 1, W, 1);
+  }
+  // Floor wear spots
+  for (let i = 0; i < 8; i++) {
+    const x = rng() * W, y = WALL_H + rng() * (H - WALL_H);
+    const r = 20 + rng() * 60;
+    const fg2 = ctx.createRadialGradient(x, y, 0, x, y, r);
+    fg2.addColorStop(0, `rgba(8,6,4,${0.12 + rng() * 0.1})`);
+    fg2.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = fg2;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  // ── Corner vignettes ──────────────────────────────────────────────────────
+  [[0,0,420,0.6],[W,0,420,0.6],[0,H,300,0.4],[W,H,300,0.4]].forEach(([x,y,r,a]) => {
+    const vg = ctx.createRadialGradient(x,y,0,x,y,r);
+    vg.addColorStop(0, `rgba(0,0,0,${a})`);
+    vg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = vg; ctx.fillRect(0,0,W,H);
+  });
+
+  // ── Desk lamp warm glow (right side) ──────────────────────────────────────
+  const lamp = ctx.createRadialGradient(1060, 490, 0, 1060, 490, 360);
+  lamp.addColorStop(0,   'rgba(210,140,40,0.14)');
+  lamp.addColorStop(0.35,'rgba(210,140,40,0.06)');
+  lamp.addColorStop(1,   'rgba(0,0,0,0)');
+  ctx.fillStyle = lamp; ctx.fillRect(0,0,W,H);
+
+  // Ambient ceiling light (centre, cold)
+  const amb = ctx.createRadialGradient(640, 0, 0, 640, 0, 480);
+  amb.addColorStop(0,   'rgba(50,55,70,0.10)');
+  amb.addColorStop(1,   'rgba(0,0,0,0)');
+  ctx.fillStyle = amb; ctx.fillRect(0,0,W,H);
+
+  return c;
+}
+
+// ── Crop rina.jpg → rina_portrait.png (400×400, 1:1 native pixels) ──────────
+// Loads the source photo, cuts a 400×400 region centered on the head (no scaling).
+// Save the downloaded file to assets/portraits/rina_portrait.png
+
+function loadRina(callback) {
+  const img = new Image();
+  img.onload = () => callback(img);
+  img.onerror = () => {
+    const err = document.createElement('p');
+    err.style.color = '#e87a7a';
+    err.textContent = '⚠ Не удалось загрузить rina.jpg. Убедись что сервер запущен: python -m http.server 8000';
+    document.getElementById('assets').appendChild(err);
+  };
+  img.src = '../assets/portraits/rina.jpg';
+}
+
+function cropRinaPortrait() {
+  const CROP_X = 312, CROP_Y = 30, SIZE = 400;
+  const c = makeCanvas(SIZE, SIZE);
+  const ctx = c.getContext('2d');
+  loadRina(img => {
+    ctx.drawImage(img, CROP_X, CROP_Y, SIZE, SIZE, 0, 0, SIZE, SIZE);
+    addAsset('Рина (кроп головы, 400×400)', c, 'rina_portrait.png', 'portraits');
+  });
+}
+
+// Rina with blurred face — full 1024×1024 image, only face region blurred
+function blurRinaFace() {
+  const W = 1024, H = 1024;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+  loadRina(img => {
+    // 1. Draw full image at native size
+    ctx.drawImage(img, 0, 0, W, H);
+
+    // 2. Blur the face region (ellipse on full 1024×1024)
+    // Face center roughly at (512, 310), rx≈180, ry≈220
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(512, 310, 180, 220, 0, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.filter = 'blur(18px)';
+    ctx.drawImage(img, 0, 0, W, H);
+    ctx.restore();
+
+    // 3. Soften the blur edge
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(512, 310, 180, 220, 0, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.filter = 'blur(6px)';
+    ctx.drawImage(img, 0, 0, W, H);
+    ctx.restore();
+
+    addAsset('Рина (блюр лица, 1024×1024)', c, 'rina_blurred.png', 'portraits');
+  });
+}
+
+// ── Register all assets ──────────────────────────────────────────────────────
+
+// Rina censored — black bar over eyes+nose (full 1024×1024)
+function censorRinaFace() {
+  const W = 1024, H = 1024;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+  loadRina(img => {
+    ctx.drawImage(img, 0, 0, W, H);
+
+    // Black bar covering only the eyes (+ eyebrows)
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(330, 275, 360, 95);
+
+    addAsset('Рина (цензура глаза+нос, 1024×1024)', c, 'rina_censored.png', 'portraits');
+  });
+}
+
+// ── Board states: доска с нитями ─────────────────────────────────────────────
+
+function generateBoardStates() {
+  // Pin positions on desk_wn.png — center of each nail head
+  // (user provided 1-pixel click → adjusted to visual center of ~12px head)
+  const PINS = [
+    { x: 150, y: 392 }, // night 1
+    { x: 270, y: 540 }, // night 2
+    { x: 376, y: 365 }, // night 3
+    { x: 516, y: 494 }, // night 4
+    { x: 655, y: 340 }, // night 5
+    { x: 780, y: 505 }, // night 6
+    { x: 900, y: 395 }, // night 7
+    { x: 1012, y: 489 }, // night 8
+    { x: 1124, y: 575 }, // night 9
+    { x: 1231, y: 453 }, // night 10
+  ];
+  const PIN_R = 7; // offset from nail center to string attachment point
+
+  function drawString(ctx, x1, y1, x2, y2, color) {
+    // Offset start/end to the edge of the pin head so string looks anchored
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const ax = x1 + (dx / len) * PIN_R;
+    const ay = y1 + (dy / len) * PIN_R;
+    const bx = x2 - (dx / len) * PIN_R;
+    const by = y2 - (dy / len) * PIN_R;
+
+    const mx = (ax + bx) / 2;
+    const my = (ay + by) / 2 + len * 0.11; // natural sag
+
+    // Shadow pass
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(ax + 2, ay + 2);
+    ctx.quadraticCurveTo(mx + 2, my + 2, bx + 2, by + 2);
+    ctx.stroke();
+    // Colored string
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.quadraticCurveTo(mx, my, bx, by);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+
+  const img = new Image();
+  img.onload = () => {
+    const IW = img.naturalWidth, IH = img.naturalHeight;
+
+    // 10 states — one per night
+    for (let state = 1; state <= 10; state++) {
+      const c = makeCanvas(IW, IH);
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+
+      const p = PINS[state - 1];
+      const bowX = p.x + 5, bowY = p.y + PIN_R - 6;
+
+      // Connect all previous pins
+      for (let i = 0; i < state - 1; i++) {
+        const isLast = (i === state - 2);
+        if (isLast && state === 10) {
+          // Last segment on night 10 ends at the bow position
+          drawString(ctx, PINS[i].x, PINS[i].y, bowX, bowY, '#a82828');
+        } else {
+          drawString(ctx, PINS[i].x, PINS[i].y, PINS[i + 1].x, PINS[i + 1].y, '#a82828');
+        }
+      }
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (state === 10) {
+        // ── Бант на 10-й ночи ───────────────────────────────────────────────
+        function bowStroke(ox, oy) {
+          // Левая петля
+          ctx.beginPath();
+          ctx.moveTo(ox,      oy);
+          ctx.bezierCurveTo(ox - 22, oy - 18, ox - 28, oy + 8,  ox - 14, oy + 12);
+          ctx.bezierCurveTo(ox - 4,  oy + 15, ox,      oy + 4,  ox,      oy);
+          ctx.stroke();
+          // Правая петля
+          ctx.beginPath();
+          ctx.moveTo(ox,      oy);
+          ctx.bezierCurveTo(ox + 22, oy - 18, ox + 28, oy + 8,  ox + 14, oy + 12);
+          ctx.bezierCurveTo(ox + 4,  oy + 15, ox,      oy + 4,  ox,      oy);
+          ctx.stroke();
+          // Левый хвостик
+          ctx.beginPath();
+          ctx.moveTo(ox, oy);
+          ctx.bezierCurveTo(ox - 8, oy + 10, ox - 14, oy + 22, ox - 10, oy + 32);
+          ctx.stroke();
+          // Правый хвостик
+          ctx.beginPath();
+          ctx.moveTo(ox, oy);
+          ctx.bezierCurveTo(ox + 8, oy + 10, ox + 14, oy + 22, ox + 10, oy + 32);
+          ctx.stroke();
+          // Узелок по центру
+          ctx.beginPath();
+          ctx.arc(ox, oy + 4, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const bx = p.x + 5, by = p.y + PIN_R - 6;
+        // Shadow
+        ctx.strokeStyle = 'rgba(0,0,0,0.40)';
+        ctx.fillStyle   = 'rgba(0,0,0,0.40)';
+        ctx.lineWidth = 4;
+        bowStroke(bx + 2, by + 2);
+        // Бант
+        ctx.strokeStyle = '#a82828';
+        ctx.fillStyle   = '#7a1818';
+        ctx.lineWidth = 3;
+        bowStroke(bx, by);
+
+      } else {
+        // ── Узелок на остальных ночах ────────────────────────────────────────
+        const kx = p.x + 2, ky = p.y + PIN_R + 4;
+        // Shadow
+        ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(kx - 8 + 2,  ky + 2);
+        ctx.bezierCurveTo(kx - 10 + 2, ky + 10 + 2, kx + 2, ky + 14 + 2, kx + 2, ky + 6 + 2);
+        ctx.bezierCurveTo(kx + 2, ky - 2 + 2, kx + 10 + 2, ky + 10 + 2, kx + 8 + 2, ky + 2);
+        ctx.stroke();
+        // Knot
+        ctx.strokeStyle = '#a82828';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(kx - 8,  ky);
+        ctx.bezierCurveTo(kx - 10, ky + 10, kx, ky + 14, kx, ky + 6);
+        ctx.bezierCurveTo(kx, ky - 2, kx + 10, ky + 10, kx + 8, ky);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+
+      // Pins are already on desk_wn.png — no need to draw them
+
+      addAsset(`Доска: ночь ${state}`, c, `board_night_${state}.png`, 'backgrounds');
+    }
+  };
+  img.onerror = () => {
+    const err = document.createElement('p');
+    err.style.color = '#e87a7a';
+    err.textContent = '⚠ Не удалось загрузить desk_wn.png. Убедись что файл есть в assets/backgrounds/.';
+    document.getElementById('assets').appendChild(err);
+  };
+  img.src = '../assets/backgrounds/desk_wn.png';
+}
+
+// ── Debug: highlight interactive objects on table_in.png ─────────────────────
+
+function highlightTableObjects() {
+  const img = new Image();
+  img.onload = () => {
+    const W = img.naturalWidth, H = img.naturalHeight;
+    const c = makeCanvas(W, H);
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+
+    // Objects: [label, color, x%, y%, w%, h%]  — соответствуют зонам в RoomScene.js
+    const zones = [
+      ['книга',    '#ffe033', 0.366, 0.281, 0.272, 0.526],
+      ['телефон',  '#33aaff', 0.736, 0.035, 0.240, 0.436],
+      ['звонок',   '#44ee88', 0.050, 0.609, 0.118, 0.194],
+      ['лампа',    '#ff88ff', 0.01,  0.01,  0.22,  0.33],
+      ['бумаги',   '#ff8833', 0.63,  0.55,  0.33,  0.42],
+      ['медальон', '#ee44aa', 0.49,  0.44,  0.14,  0.23],
+    ];
+
+    ctx.font = 'bold 14px monospace';
+    ctx.textBaseline = 'top';
+
+    zones.forEach(([label, color, rx, ry, rw, rh]) => {
+      const x = rx * W, y = ry * H, w = rw * W, h = rh * H;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x, y, w, h);
+      // Label background
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      ctx.fillRect(x + 2, y + 2, ctx.measureText(label).width + 8, 20);
+      ctx.fillStyle = color;
+      ctx.fillText(label, x + 6, y + 4);
+    });
+
+    addAsset('Стол (debug зоны)', c, 'table_in_debug.png', 'backgrounds');
+  };
+  img.onerror = () => {
+    const err = document.createElement('p');
+    err.style.color = '#e87a7a';
+    err.textContent = '⚠ Не удалось загрузить table_in.png';
+    document.getElementById('assets').appendChild(err);
+  };
+  img.src = '../assets/backgrounds/table_in.png';
+}
+
+highlightTableObjects(); // async
+
+// ── Glow overlays for interactive table objects ───────────────────────────────
+
+function generateTableGlows() {
+  const img = new Image();
+  img.onload = () => {
+    const W = img.naturalWidth, H = img.naturalHeight;
+
+    // Each object: label, filename, glow color, draw function(ctx, W, H)
+    const objects = [
+      {
+        label: 'Книга (glow)', file: 'book_glow.png', color: '#f5d020',
+        draw(ctx, W, H) {
+          // Slightly perspective-skewed rectangle following book cover
+          ctx.beginPath();
+          ctx.moveTo(W * 0.285, H * 0.13);
+          ctx.lineTo(W * 0.610, H * 0.13);
+          ctx.lineTo(W * 0.625, H * 0.76);
+          ctx.lineTo(W * 0.270, H * 0.76);
+          ctx.closePath();
+        }
+      },
+      {
+        label: 'Телефон (glow)', file: 'phone_glow.png', color: '#40b0ff',
+        draw(ctx, W, H) {
+          // Boxy rotary phone — slightly wider at base
+          ctx.beginPath();
+          ctx.moveTo(W * 0.655, H * 0.03);
+          ctx.lineTo(W * 0.945, H * 0.03);
+          ctx.lineTo(W * 0.960, H * 0.47);
+          ctx.lineTo(W * 0.640, H * 0.47);
+          ctx.closePath();
+        }
+      },
+      {
+        label: 'Звонок (glow)', file: 'bell_glow.png', color: '#50e890',
+        draw(ctx, W, H) {
+          // Dome bell: ellipse on top + small base rect
+          const cx = W * 0.108, cy = H * 0.63, rx = W * 0.062, ry = H * 0.115;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+          ctx.closePath();
+        }
+      },
+    ];
+
+    objects.forEach(obj => {
+      // Full-size transparent canvas — easy to overlay 1:1 in Phaser
+      const c = makeCanvas(W, H);
+      const ctx = c.getContext('2d');
+
+      // Outer glow — 4 passes with increasing blur
+      for (let i = 4; i >= 1; i--) {
+        ctx.save();
+        ctx.shadowColor = obj.color;
+        ctx.shadowBlur  = i * 14;
+        ctx.fillStyle   = obj.color + '55';
+        obj.draw(ctx, W, H);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Semi-transparent fill
+      ctx.fillStyle = obj.color + '28';
+      obj.draw(ctx, W, H);
+      ctx.fill();
+
+      // Crisp inner edge
+      ctx.strokeStyle = obj.color + 'bb';
+      ctx.lineWidth   = 2;
+      obj.draw(ctx, W, H);
+      ctx.stroke();
+
+      addAsset(obj.label, c, obj.file, 'backgrounds');
+    });
+  };
+  img.onerror = () => {
+    const err = document.createElement('p');
+    err.style.color = '#e87a7a';
+    err.textContent = '⚠ Не удалось загрузить table_in.png для glow-ассетов.';
+    document.getElementById('assets').appendChild(err);
+  };
+  img.src = '../assets/backgrounds/table_in.png';
+}
+
+generateTableGlows(); // async
+
+addAsset('Рина (пиксель-арт)', drawRina(),      'rina.png',      'portraits');
+addAsset('Бюро (фон)',         drawBureauBg(),  'bureau_bg.png', 'backgrounds');
+cropRinaPortrait(); // async
+blurRinaFace();    // async
+censorRinaFace();  // async
+generateBoardStates(); // async
+</script>
+</body>
+</html>

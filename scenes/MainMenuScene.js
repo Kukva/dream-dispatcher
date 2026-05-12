@@ -39,20 +39,22 @@ class MainMenuScene extends Phaser.Scene {
         SaveSystem.clear();
         this.cameras.main.fadeOut(300);
         this.cameras.main.once('camerafadeoutcomplete', () => {
-          this.scene.start('DialogueScene', { key: 'intro', next: 'GameScene', nextData: { night: 1, score: 0 } });
+          this.scene.start('DialogueScene', { key: 'intro', next: 'RoomScene', nextData: { night: 1, score: 0 } });
         });
       }},
-      { label: 'ПРОДОЛЖИТЬ', color: hasSave ? '#d4cfc8' : '#2e4057', hover: hasSave ? '#e8a838' : '#2e4057', cb: () => {
+      { label: 'ПРОДОЛЖИТЬ', color: hasSave ? '#7a8599' : '#2e4057', hover: hasSave ? '#d4cfc8' : '#2e4057', cb: () => {
         if (!hasSave) return;
         const save = SaveSystem.load();
         this.cameras.main.fadeOut(300);
         this.cameras.main.once('camerafadeoutcomplete', () => {
-          this.scene.start('GameScene', { night: save.current_night, score: save.total_score });
+          this.scene.start('RoomScene', { night: save.current_night, score: save.total_score });
         });
       }},
       { label: 'ДОСТИЖЕНИЯ', color: '#7a8599', hover: '#d4cfc8', cb: () => {
-        this.input.enabled = false;
+        if (this._achOpen) return;
+        this._achOpen = true;
         this.scene.launch('AchievementsScene', { from: 'MainMenuScene' });
+        this.scene.bringToTop('AchievementsScene');
       }},
       { label: 'НАСТРОЙКИ',  color: '#7a8599', hover: '#d4cfc8', cb: () => {
         this.input.enabled = false;
@@ -148,6 +150,7 @@ class MainMenuScene extends Phaser.Scene {
 
     const reposition = () => {
       const rect = canvas.getBoundingClientRect();
+      if (!rect.width) return;
       const sx   = rect.width  / 1280;
       const sy   = rect.height / 720;
       const btnW = Math.round(320 * sx);
@@ -160,7 +163,7 @@ class MainMenuScene extends Phaser.Scene {
     };
     reposition();
 
-    this._archiveResizeFn = reposition;
+    this._archiveResizeFn = () => requestAnimationFrame(reposition);
     window.addEventListener('resize', this._archiveResizeFn);
 
     this.events.once('shutdown', () => {
@@ -173,11 +176,15 @@ class MainMenuScene extends Phaser.Scene {
   }
 
   update() {
-    if (this._archiveGlitchDiv) {
-      const overlayOpen = ['AboutScene', 'SettingsScene', 'AchievementsScene', 'ArchiveScene', 'AdminScene']
-        .some(k => this.scene.isActive(k));
-      this._archiveGlitchDiv.style.visibility = overlayOpen ? 'hidden' : 'visible';
-    }
+    if (!this._archiveGlitchDiv) return;
+    const overlayOpen = ['AboutScene', 'SettingsScene', 'AchievementsScene', 'ArchiveScene', 'AdminScene']
+      .some(k => this.scene.isActive(k));
+    if (overlayOpen) { this._archiveGlitchDiv.style.visibility = 'hidden'; return; }
+    this._archiveGlitchDiv.style.visibility = 'visible';
+    const fade = this.cameras.main.fadeEffect;
+    this._archiveGlitchDiv.style.opacity = (fade.isRunning || fade.isComplete)
+      ? String(Math.max(0, 1 - fade.alpha))
+      : '1';
   }
 
   makeButton(x, y, label, color, hoverColor, callback) {

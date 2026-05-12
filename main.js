@@ -54,6 +54,7 @@ const config = {
     MainMenuScene,
     AchievementsScene,
     DialogueScene,
+    RoomScene,
     GameScene,
     NightSummaryScene,
     GameOverScene,

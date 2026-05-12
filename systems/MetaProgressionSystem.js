@@ -140,7 +140,7 @@ class MetaProgressionSystem {
       if (c.type === 'ending_reached' && reason === 'completed' && endingType === c.ending) {
         this._applyUnlock(meta, ach, newUnlocks);
       }
-      if (c.type === 'all_endings_seen' &&
+      if (c.type === 'all_endings_seen' && reason === 'completed' &&
           ['neutral', 'control', 'resistance'].every(e => meta.endings_seen.includes(e))) {
         this._applyUnlock(meta, ach, newUnlocks);
       }

@@ -337,12 +337,14 @@ class AchievementsScene extends Phaser.Scene {
       if (ach.grants && ach.grants.dream_id) {
         const rewardBg = this.add.graphics();
         rewardBg.fillStyle(col, 0.12);
-        rewardBg.fillRect(x + 6, y + h - 26, w - 12, 20);
+        rewardBg.fillRect(x + 6, y + h - 46, w - 12, 40);
         objs.push(rewardBg);
-        objs.push(this.add.text(cx, y + h - 16, '★ сон разблокирован', {
+        objs.push(this.add.text(cx, y + h - 44, `★ ${ach.notify}`, {
           fontFamily: "'IBM Plex Mono', monospace",
-          fontSize: '9px', color: '#' + ach.color, resolution: RESOLUTION
-        }).setOrigin(0.5, 0.5));
+          fontSize: '9px', color: '#' + ach.color,
+          wordWrap: { width: w - 20 }, align: 'center',
+          resolution: RESOLUTION
+        }).setOrigin(0.5, 0));
       }
 
     } else {
@@ -521,7 +523,7 @@ class AchievementsScene extends Phaser.Scene {
 
   _close() {
     const caller = this.scene.get(this.fromScene);
-    if (caller && caller.input) caller.input.enabled = true;
+    if (caller) caller._achOpen = false;
     this.cameras.main.fadeOut(200);
     this.cameras.main.once('camerafadeoutcomplete', () => {
       this.scene.stop('AchievementsScene');

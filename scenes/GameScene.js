@@ -37,6 +37,10 @@ class GameScene extends Phaser.Scene {
       return;
     }
 
+    // Checkpoint: сохраняем текущую ночь в начале — чтобы перезагрузка и выход через паузу не теряли прогресс
+    const _checkpoint = SaveSystem.load() || SaveSystem.defaultSave();
+    SaveSystem.save({ ..._checkpoint, current_night: this.night, total_score: this.totalScore });
+
     const allClients = this.cache.json.get('clients');
     const allDreams = MetaProgressionSystem.getAvailableDreams(
       this.cache.json.get('dreams')
@@ -69,11 +73,86 @@ class GameScene extends Phaser.Scene {
   // ── LAYOUT ─────────────────────────────────────────────
 
   createBackground() {
-    this.add.rectangle(640, 360, 1280, 720, 0x0d1117);
-    const gfx = this.add.graphics();
-    gfx.lineStyle(1, 0x2e4057, 0.5);
-    gfx.lineBetween(460, 60, 460, 600);
-    gfx.lineBetween(0, 600, 1280, 600);
+    // Bureau background (pre-generated via tools/generate_assets.html)
+    if (this.textures.exists('bureau_bg')) {
+      this.add.image(640, 360, 'bureau_bg').setDisplaySize(1280, 720);
+    } else {
+      // Fallback if asset not generated yet
+      this.add.rectangle(640, 360, 1280, 720, 0x0d1117);
+    }
+
+    // Layout dividers
+    const divGfx = this.add.graphics();
+    divGfx.lineStyle(1, 0x2e4057, 0.5);
+    divGfx.lineBetween(460, 60, 460, 600);
+    divGfx.lineBetween(0, 600, 1280, 600);
+
+    // Crack layer (hidden by default, shown on night 5+)
+    this._bureauCrackGfx = this.add.graphics().setAlpha(0).setDepth(5);
+    this._bureauCrackVisible = false;
+    this._drawBureauCracks(this._bureauCrackGfx);
+  }
+
+  _drawBureauCracks(g) {
+    g.clear();
+    // Each crack: a jagged polyline
+    const cracks = [
+      // upper-left wall
+      [[42, 80], [55, 95], [48, 115], [60, 140]],
+      // upper-right wall
+      [[1190, 90], [1178, 108], [1185, 125], [1170, 150]],
+      // mid-left
+      [[30, 280], [50, 295], [38, 320]],
+      // mid-right
+      [[1240, 310], [1220, 330], [1235, 360]],
+      // floor crack
+      [[300, 610], [340, 620], [380, 612], [410, 625]],
+    ];
+    cracks.forEach(pts => {
+      g.lineStyle(1, 0x3a5070, 0.8);
+      g.beginPath();
+      g.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+      g.strokePath();
+      // highlight edge (slightly lighter inner line)
+      g.lineStyle(0.5, 0x5080a0, 0.4);
+      g.beginPath();
+      g.moveTo(pts[0][0] + 1, pts[0][1]);
+      for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0] + 1, pts[i][1]);
+      g.strokePath();
+    });
+  }
+
+  bureauBreak() {
+    if (this._bureauCrackVisible) return;
+    this._bureauCrackVisible = true;
+    // Quick white flash
+    const flash = this.add.rectangle(640, 360, 1280, 720, 0x8ab0c8).setAlpha(0).setDepth(6);
+    this.tweens.add({
+      targets: flash, alpha: 0.18, duration: dur(60), yoyo: true,
+      onComplete: () => flash.destroy()
+    });
+    // Shake camera
+    this.cameras.main.shake(dur(240), 0.004);
+    // Fade in cracks
+    this.tweens.add({
+      targets: this._bureauCrackGfx, alpha: 1, duration: dur(400)
+    });
+  }
+
+  bureauRepair() {
+    if (!this._bureauCrackVisible) return;
+    this._bureauCrackVisible = false;
+    // Warm light pulse
+    const pulse = this.add.rectangle(640, 360, 1280, 720, 0xe8a838).setAlpha(0).setDepth(6);
+    this.tweens.add({
+      targets: pulse, alpha: 0.06, duration: dur(500), yoyo: true,
+      onComplete: () => pulse.destroy()
+    });
+    // Fade out cracks slowly
+    this.tweens.add({
+      targets: this._bureauCrackGfx, alpha: 0, duration: dur(1200)
+    });
   }
 
   createHUD() {
@@ -104,7 +183,7 @@ class GameScene extends Phaser.Scene {
     }).setOrigin(0.5, 0.5).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(PBX, PBY, PBW, PBH), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
     pauseBtn.on('pointerover', () => { pauseBtn.setColor('#d4cfc8'); drawPauseBtn(true); });
     pauseBtn.on('pointerout',  () => { pauseBtn.setColor('#7a8599'); drawPauseBtn(false); });
-    pauseBtn.on('pointerdown', () => { if (!this.isEnding) { this.scene.launch('PauseScene'); this.scene.pause(); } });
+    pauseBtn.on('pointerdown', () => { if (!this.isEnding) { this.scene.launch('PauseScene', { from: 'GameScene' }); this.scene.pause(); } });
 
     this.add.text(82, 30, `НОЧЬ ${this.night}`, {
       fontFamily: "'IBM Plex Mono', monospace",
@@ -518,7 +597,7 @@ class GameScene extends Phaser.Scene {
   setupESC() {
     this.input.keyboard.on('keydown-ESC', () => {
       if (this.isEnding) return;
-      this.scene.launch('PauseScene');
+      this.scene.launch('PauseScene', { from: 'GameScene' });
       this.scene.pause();
     });
   }
@@ -736,9 +815,7 @@ class GameScene extends Phaser.Scene {
   // ── BOTTOM PANEL ───────────────────────────────────────
 
   createBottomPanel() {
-    const panelGfx = this.add.graphics();
-    panelGfx.fillStyle(0x0e1926);
-    panelGfx.fillRect(0, 600, 1280, 120);
+    // No panel fill — background shows through
 
     this.btName = this.add.text(20, 612, '', {
       fontFamily: "'IBM Plex Mono', monospace",
@@ -772,9 +849,11 @@ class GameScene extends Phaser.Scene {
     this.add.text(640, 710, 'клик по клиенту → выбрать  |  клик по сну → назначить  |  перетащить сон на клиента  |  ESC — пауза', {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '11px',
-      color: '#1e3050',
+      color: '#7a8599',
+      stroke: '#000000',
+      strokeThickness: 3,
       resolution: RESOLUTION
-    }).setOrigin(0.5, 1);
+    }).setOrigin(0.5, 1).setAlpha(0.6);
   }
 
   updateBottomPanel(client) {
@@ -1197,6 +1276,21 @@ class GameScene extends Phaser.Scene {
     this.lidaActive = []; // стек активных сообщений
     if (this.night >= 2) {
       this.time.delayedCall(1200, () => this.showLidaQuip('night_start'));
+    }
+    // Bureau cracks appear on night 5, self-repair on night 8 via Lida's quip
+    if (this.night === 5) {
+      this.time.delayedCall(2200, () => this.bureauBreak());
+    }
+    if (this.night === 8) {
+      this.time.delayedCall(2600, () => {
+        this.showLidaQuip('night_8_walls');
+        this.time.delayedCall(800, () => this.bureauRepair());
+      });
+    }
+    // Keep cracks visible from night 5 onward until repair on night 8
+    if (this.night > 5 && this.night < 8) {
+      this._bureauCrackGfx.setAlpha(1);
+      this._bureauCrackVisible = true;
     }
   }
 

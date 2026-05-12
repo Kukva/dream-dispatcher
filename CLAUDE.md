@@ -17,7 +17,9 @@
 ## Стек
 - Phaser 3.60, CDN, без бандлеров
 - Запуск: `python -m http.server 8000` → http://localhost:8000
-- Платформа: Windows, использовать PowerShell (не bash)
+- Платформа: **Windows**, инструмент для терминала: **PowerShell** (не bash)
+  - git commit с многострочным сообщением: `git commit -m @'...'@` (here-string, `'@` на отдельной строке без отступа)
+  - Цепочка команд: `A; if ($?) { B }` — НЕ `A && B`
 
 ## Важные глобалы (main.js)
 - `RESOLUTION` — плотность пикселей для всех `add.text()`

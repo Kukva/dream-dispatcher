@@ -44,6 +44,22 @@ class BootScene extends Phaser.Scene {
     this.load.json('lida_quips',        'data/lida_quips.json');
     this.load.json('achievements',    'data/achievements.json');
     this.load.json('archive_notes',   'data/archive_notes.json');
+
+    this.load.image('portrait_rina',  'assets/portraits/rina_fon.png');
+    this.load.image('wall_new',       'assets/backgrounds/wall_new.png');
+    this.load.image('bureau_bg',      'assets/backgrounds/bureau_bg.png');
+
+    // RoomScene assets
+    this.load.image('wall_old',       'assets/backgrounds/wall_old.png');
+    this.load.image('table_fon',       'assets/backgrounds/table_fon.png');
+    this.load.image('table_fon_hover', 'assets/backgrounds/table_fon_hover.png');
+    this.load.image('table_in',        'assets/backgrounds/table_in.png');
+    this.load.image('table_book',     'assets/backgrounds/table_book.png');
+    this.load.image('table_phone',    'assets/backgrounds/table_phone.png');
+    this.load.image('table_bell',     'assets/backgrounds/table_bell.png');
+    for (let i = 1; i <= 10; i++) {
+      this.load.image(`board_night_${i}`, `assets/backgrounds/board_night_${i}.png`);
+    }
   }
 
   create() {

@@ -18,20 +18,46 @@ class DialogueScene extends Phaser.Scene {
     const dialogues = this.cache.json.get('dialogues');
     this.lines = dialogues[this.dialogueKey] || [];
 
+    // Scene background
     this.add.rectangle(W / 2, H / 2, W, H, 0x0d1117);
 
+    // Portrait box — original size 200×260, aligned with text panel
+    const PX = 80, PY = 200, PW = 200, PH = 260;
+
+    // Solid base — prevents transparency bleed
     const portraitGfx = this.add.graphics();
-    portraitGfx.fillStyle(0x1a2233);
-    portraitGfx.fillRect(80, 200, 200, 260);
-    portraitGfx.lineStyle(2, 0x2e4057);
-    portraitGfx.strokeRect(80, 200, 200, 260);
+    portraitGfx.fillStyle(0x1e2129);
+    portraitGfx.fillRect(PX, PY, PW, PH);
 
-    const personGfx = this.add.graphics();
-    personGfx.fillStyle(0x2e4057);
-    personGfx.fillCircle(180, 260, 35);
-    personGfx.fillRect(145, 300, 70, 100);
+    // Wall background inside portrait box
+    if (this.textures.exists('wall_new')) {
+      this.add.image(PX + PW / 2, PY + PH / 2, 'wall_new')
+        .setDisplaySize(PW, PH)
+        .setOrigin(0.5);
+    }
 
-    this.speakerText = this.add.text(180, 472, '', {
+    // Border
+    const borderGfx = this.add.graphics();
+    borderGfx.lineStyle(2, 0x2e4057);
+    borderGfx.strokeRect(PX, PY, PW, PH);
+
+    // Rina (no background) on top of wall
+    if (this.textures.exists('portrait_rina')) {
+      const maskGfx = this.make.graphics({ x: 0, y: 0, add: false });
+      maskGfx.fillStyle(0xffffff);
+      maskGfx.fillRect(PX + 1, PY + 1, PW - 2, PH - 2);
+      this.add.image(PX + PW / 2, PY + 145, 'portrait_rina')
+        .setOrigin(0.5)
+        .setScale(1 / 3.75)
+        .setMask(maskGfx.createGeometryMask());
+    } else {
+      const personGfx = this.add.graphics();
+      personGfx.fillStyle(0x2e4057);
+      personGfx.fillCircle(PX + PW / 2, PY + 80, 35);
+      personGfx.fillRect(PX + PW / 2 - 35, PY + 120, 70, 100);
+    }
+
+    this.speakerText = this.add.text(PX + PW / 2, PY + PH + 18, '', {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '14px',
       color: '#e8a838',
@@ -39,29 +65,31 @@ class DialogueScene extends Phaser.Scene {
       resolution: RESOLUTION
     }).setOrigin(0.5);
 
+    // Text panel — original position
+    const TX = 320, TY = 200, TW = 860, TH = 260;
     const textGfx = this.add.graphics();
     textGfx.fillStyle(0x1a2233);
-    textGfx.fillRect(320, 200, 860, 260);
+    textGfx.fillRect(TX, TY, TW, TH);
     textGfx.lineStyle(2, 0x2e4057);
-    textGfx.strokeRect(320, 200, 860, 260);
+    textGfx.strokeRect(TX, TY, TW, TH);
 
-    this.dialogueText = this.add.text(340, 220, '', {
+    this.dialogueText = this.add.text(TX + 18, TY + 18, '', {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '18px',
       color: '#d4cfc8',
-      wordWrap: { width: 820 },
+      wordWrap: { width: TW - 36 },
       lineSpacing: 6,
       resolution: RESOLUTION
     });
 
-    this.lineIndicator = this.add.text(1160, 444, '', {
+    this.lineIndicator = this.add.text(TX + TW - 8, TY + TH - 8, '', {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '12px',
       color: '#7a8599',
       resolution: RESOLUTION
     }).setOrigin(1, 1);
 
-    this.nextBtn = this.add.text(W / 2, 530, '[ ДАЛЕЕ ]', {
+    this.nextBtn = this.add.text(W / 2, TY + TH + 50, '[ ДАЛЕЕ ]', {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '22px',
       color: '#e8a838',

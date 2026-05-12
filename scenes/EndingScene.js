@@ -208,7 +208,7 @@ class EndingScene extends Phaser.Scene {
 
   _showUnlocks(unlocks) {
     const W = 1280;
-    const PW = 660, PH = unlocks.length * 28 + 20;
+    const rowH = 46, PW = 660, PH = unlocks.length * rowH + 20;
     const PX = W / 2 - PW / 2, PY = 16;
 
     const panel = this.add.container(0, 0).setDepth(90).setAlpha(0);
@@ -221,12 +221,17 @@ class EndingScene extends Phaser.Scene {
     panel.add(bg);
 
     unlocks.forEach((u, i) => {
-      panel.add(this.add.text(W / 2, PY + 10 + i * 28, `★  ${u.notify}`, {
+      const baseY = PY + 10 + i * rowH;
+      panel.add(this.add.text(W / 2, baseY, `★  «${u.name}»`, {
         fontFamily: "'IBM Plex Mono', monospace",
-        fontSize:   '13px',
-        color:      '#4caf82',
-        resolution: RESOLUTION
+        fontSize: '13px', color: '#4caf82', resolution: RESOLUTION
       }).setOrigin(0.5, 0));
+      if (u.grants) {
+        panel.add(this.add.text(W / 2, baseY + 20, u.notify, {
+          fontFamily: "'IBM Plex Mono', monospace",
+          fontSize: '11px', color: '#2e9a5c', resolution: RESOLUTION
+        }).setOrigin(0.5, 0));
+      }
     });
 
     this.tweens.add({
