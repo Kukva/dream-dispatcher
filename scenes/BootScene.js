@@ -54,9 +54,17 @@ class BootScene extends Phaser.Scene {
     this.load.image('table_fon',       'assets/backgrounds/table_fon.png');
     this.load.image('table_fon_hover', 'assets/backgrounds/table_fon_hover.png');
     this.load.image('table_in',        'assets/backgrounds/table_in.png');
-    this.load.image('table_book',     'assets/backgrounds/table_book.png');
-    this.load.image('table_phone',    'assets/backgrounds/table_phone.png');
-    this.load.image('table_bell',     'assets/backgrounds/table_bell.png');
+    this.load.image('table_inner',    'assets/backgrounds/table_inner.png');
+    this.load.image('book',           'assets/backgrounds/book.png');
+    this.load.image('book_light',     'assets/backgrounds/book_light.png');
+    this.load.image('bell',           'assets/backgrounds/bell.png');
+    this.load.image('bell_light',     'assets/backgrounds/bell_light.png');
+    this.load.image('phone',          'assets/backgrounds/phone.png');
+    this.load.image('phone_light',    'assets/backgrounds/phone_light.png');
+    this.load.image('ashtray',        'assets/backgrounds/ashtray.png');
+    this.load.image('ashtray_light',  'assets/backgrounds/ashtray_light.png');
+    this.load.image('archives',       'assets/backgrounds/archives.png');
+    this.load.image('archives_light', 'assets/backgrounds/archives_light.png');
     for (let i = 1; i <= 10; i++) {
       this.load.image(`board_night_${i}`, `assets/backgrounds/board_night_${i}.png`);
     }

@@ -164,8 +164,11 @@ class RoomScene extends Phaser.Scene {
     // ── Close-up ────────────────────────────────────────────────────────────
     this.closeup = this.add.container(0, 0).setVisible(false);
 
-    const tableIn = this.add.image(W / 2, H / 2, 'table_in').setDisplaySize(W, H);
-    this.closeup.add(tableIn);
+    // Пустой стол (только лампа)
+    const tableInner = this.textures.exists('table_inner')
+      ? this.add.image(W / 2, H / 2, 'table_inner').setDisplaySize(W, H)
+      : this.add.rectangle(W / 2, H / 2, W, H, 0x1a1008);
+    this.closeup.add(tableInner);
 
     // Tooltip follows cursor
     this.tooltip = this.add.text(0, 0, '', {
@@ -177,51 +180,78 @@ class RoomScene extends Phaser.Scene {
       resolution: RESOLUTION
     }).setDepth(20).setVisible(false);
 
-    // Interactive objects — hit zones + highlight overlays
+    // Объекты: base — нормальный вид, light — hover.
+    // zones — массив хит-зон; если не задан, создаётся одна зона по cx/cy/w/zoneH.
     const items = [
-      {
-        key: 'table_book',  label: 'журнал клиентов',
-        cx: W * 0.502, cy: H * 0.544, w: W * 0.272, h: H * 0.526,
-        action: () => this.onBookClick()
-      },
-      {
-        key: 'table_phone', label: 'телефон',
-        cx: W * 0.856, cy: H * 0.253, w: W * 0.24, h: H * 0.436,
-        action: () => this.onPhoneClick()
-      },
-      {
-        key: 'table_bell',  label: 'начать ночь',
-        cx: W * 0.109, cy: H * 0.706, w: W * 0.118, h: H * 0.194,
-        action: () => this.onBellClick()
-      },
+      { base: 'book',     light: 'book_light',     label: 'журнал клиентов',
+        cx: W*0.4909, cy: H*0.4882, w: W*0.2943, zoneH: H*0.5875,
+        action: () => this.onBookClick() },
+      { base: 'phone',    light: 'phone_light',    label: 'телефон',
+        cx: W*0.8277, cy: H*0.2319, w: W*0.2664, zoneH: H*0.4028,
+        action: () => this.onPhoneClick() },
+      { base: 'bell',     light: 'bell_light',     label: 'начать ночь',
+        cx: W*0.2039, cy: H*0.6778, w: W*0.1266, zoneH: H*0.2278,
+        action: () => this.onBellClick() },
+      { base: 'ashtray',  light: 'ashtray_light',  label: 'пепельница',
+        cx: W*0.7266, cy: H*0.5333, w: W*0.1047, zoneH: H*0.1833,
+        action: () => {} },
+      { base: 'archives', light: 'archives_light', label: 'архив записок',
+        cx: W*0.8406, cy: H*0.7715, w: W*0.3000, zoneH: H*0.4542,
+        zones: [
+          { cx: W*0.7703, cy: H*0.8278, w: W*0.1563, h: H*0.3000 },
+          { cx: W*0.8984, cy: H*0.7333, w: W*0.1719, h: H*0.3500 },
+        ],
+        action: () => this.onArchivesClick() },
     ];
 
     items.forEach(item => {
-      let glow = null;
-      if (this.textures.exists(item.key)) {
-        glow = this.add.image(W / 2, H / 2, item.key)
-          .setDisplaySize(W, H).setAlpha(0);
-        this.closeup.add(glow);
+      // Базовый объект — масштаб по ширине, высота пропорционально
+      let baseImg = null, lightImg = null;
+      if (this.textures.exists(item.base)) {
+        baseImg = this.add.image(item.cx, item.cy, item.base);
+        baseImg.setDisplaySize(item.w, item.w * baseImg.height / baseImg.width);
+        this.closeup.add(baseImg);
+      }
+      // Hover (light) версия — та же позиция/размер, alpha=0
+      if (this.textures.exists(item.light)) {
+        lightImg = this.add.image(item.cx, item.cy, item.light);
+        if (baseImg) lightImg.setDisplaySize(baseImg.displayWidth, baseImg.displayHeight);
+        else lightImg.setDisplaySize(item.w, item.w);
+        lightImg.setAlpha(0);
+        this.closeup.add(lightImg);
       }
 
-      const zone = this.add.zone(item.cx, item.cy, item.w, item.h)
-        .setInteractive({ useHandCursor: true });
-      this.closeup.add(zone);
+      // Хит-зоны: либо из item.zones, либо одна по умолчанию
+      const zoneDefs = item.zones
+        || [{ cx: item.cx, cy: item.cy, w: item.w, h: item.zoneH }];
 
-      zone.on('pointerover', ptr => {
-        if (glow) this.tweens.add({ targets: glow, alpha: 1, duration: dur(120) });
-        this.tooltip.setText(item.label)
-          .setPosition(ptr.x + 16, ptr.y - 12)
-          .setVisible(true);
+      let hoverCount = 0; // сколько зон сейчас под курсором
+
+      zoneDefs.forEach(zd => {
+        const zone = this.add.zone(zd.cx, zd.cy, zd.w, zd.h)
+          .setInteractive({ useHandCursor: true });
+        this.closeup.add(zone);
+
+        zone.on('pointerover', ptr => {
+          hoverCount++;
+          if (lightImg && hoverCount === 1)
+            this.tweens.add({ targets: lightImg, alpha: 1, duration: dur(120) });
+          this.tooltip.setText(item.label)
+            .setPosition(ptr.x + 16, ptr.y - 12)
+            .setVisible(true);
+        });
+        zone.on('pointermove', ptr => {
+          this.tooltip.setPosition(ptr.x + 16, ptr.y - 12);
+        });
+        zone.on('pointerout', () => {
+          hoverCount = Math.max(0, hoverCount - 1);
+          if (hoverCount === 0) {
+            if (lightImg) this.tweens.add({ targets: lightImg, alpha: 0, duration: dur(120) });
+            this.tooltip.setVisible(false);
+          }
+        });
+        zone.on('pointerdown', () => item.action());
       });
-      zone.on('pointermove', ptr => {
-        this.tooltip.setPosition(ptr.x + 16, ptr.y - 12);
-      });
-      zone.on('pointerout', () => {
-        if (glow) this.tweens.add({ targets: glow, alpha: 0, duration: dur(120) });
-        this.tooltip.setVisible(false);
-      });
-      zone.on('pointerdown', () => item.action());
     });
 
     // Back button
@@ -281,11 +311,16 @@ class RoomScene extends Phaser.Scene {
   }
 
   onBookClick() {
-    // Открыть архив
+    // Журнал → начать ночь (то же что колокольчик)
+    this.onBellClick();
+  }
+
+  onArchivesClick() {
+    // Бумаги → архив записок
     this.scene.launch('ArchiveScene');
   }
 
   onPhoneClick() {
-    // Зарезервировано для будущей механики
+    // Зарезервировано: звонок Рины (пре-ночной диалог)
   }
 }

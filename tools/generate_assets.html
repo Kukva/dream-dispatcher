@@ -790,6 +790,349 @@ cropRinaPortrait(); // async
 blurRinaFace();    // async
 censorRinaFace();  // async
 generateBoardStates(); // async
+
+// ── Table Composer (pixel-perfect 1280×720) ───────────────────────────────────
+// Контейнер ровно 1280×720 — как Phaser setDisplaySize.
+// Позиции в пикселях, cy считается точно → координаты 1:1 с RoomScene.js.
+
+function showTableComposer() {
+  const GW = 1280, GH = 720;
+
+  const section = document.createElement('div');
+  section.style.cssText = 'margin-top:56px;border-top:1px solid #2e4057;padding-top:32px;';
+
+  const h2 = document.createElement('h2');
+  h2.style.cssText = 'color:#e8a838;font-size:16px;margin-bottom:6px;';
+  h2.textContent = 'Компоновщик стола — table_inner + объекты (1280×720)';
+  section.appendChild(h2);
+
+  const note = document.createElement('p');
+  note.className = 'note';
+  note.innerHTML = 'Перетаскивай объекты. <b>Scroll</b> — масштаб. <b>Hover</b> — _light версия.<br>'
+    + 'Контейнер ровно 1280×720px = Phaser. Координаты совпадают 1:1.';
+  section.appendChild(note);
+
+  // ── объекты: позиции в px (left/top = верхний-левый угол изображения) ────
+  const objects = [
+    { key:'book',     label:'Книга',       src:'book.png',     hov:'book_light.png',
+      x: Math.round(0.4715*GW - 0.16*GW),   y: 72,  dispW: Math.round(0.32*GW)   },
+    { key:'bell',     label:'Колокольчик', src:'bell.png',     hov:'bell_light.png',
+      x: Math.round(0.1862*GW - 0.063*GW),  y: 452, dispW: Math.round(0.1267*GW) },
+    { key:'phone',    label:'Телефон',     src:'phone.png',    hov:'phone_light.png',
+      x: Math.round(0.8058*GW - 0.137*GW),  y: 14,  dispW: Math.round(0.2733*GW) },
+    { key:'ashtray',  label:'Пепельница',  src:'ashtray.png',  hov:'ashtray_light.png',
+      x: Math.round(0.7093*GW - 0.065*GW),  y: 345, dispW: Math.round(0.1013*GW) },
+    { key:'archives', label:'Архив',       src:'archives.png', hov:'archives_light.png',
+      x: Math.round(0.8190*GW - 0.15*GW),   y: 374, dispW: Math.round(0.30*GW)   },
+  ];
+
+  // ── контейнер ровно 1280×720 (как Phaser) ────────────────────────────────
+  const wrap = document.createElement('div');
+  wrap.style.cssText = `position:relative;width:${GW}px;height:${GH}px;`
+    + 'overflow:hidden;border:1px solid #2e4057;flex-shrink:0;';
+
+  const bgImg = document.createElement('img');
+  bgImg.src = '../assets/backgrounds/table_inner.png';
+  bgImg.style.cssText = `position:absolute;left:0;top:0;width:${GW}px;height:${GH}px;`
+    + 'object-fit:fill;pointer-events:none;';
+  wrap.appendChild(bgImg);
+  section.appendChild(wrap);
+
+  // ── координаты + кнопка ───────────────────────────────────────────────────
+  const coords = document.createElement('pre');
+  coords.style.cssText = 'margin-top:12px;font-size:11px;color:#7a8599;line-height:1.8;';
+  section.appendChild(coords);
+
+  const copyBtn = document.createElement('button');
+  copyBtn.textContent = '📋 Скопировать для RoomScene.js';
+  copyBtn.style.cssText = 'margin-top:8px;background:#1a2233;color:#e8a838;border:1px solid #2e4057;'
+    + 'padding:6px 14px;cursor:pointer;font-family:monospace;font-size:12px;';
+  copyBtn.onclick = () => {
+    navigator.clipboard.writeText(coords.textContent).then(() => {
+      copyBtn.textContent = '✓ Скопировано!';
+      setTimeout(() => copyBtn.textContent = '📋 Скопировать для RoomScene.js', 1500);
+    });
+  };
+  section.appendChild(copyBtn);
+  document.body.appendChild(section);
+
+  function updateCoords() {
+    coords.textContent = objects.map(o => {
+      const dispH = o._dispH || o.dispW;
+      const cx = o.x + o.dispW / 2;
+      const cy = o.y + dispH / 2;
+      return `{ base:'${o.key}', light:'${o.key}_light', label:'…',\n`
+        + `  cx: W*${(cx/GW).toFixed(4)}, cy: H*${(cy/GH).toFixed(4)},`
+        + ` w: W*${(o.dispW/GW).toFixed(4)}, zoneH: H*${(dispH/GH).toFixed(4)} },`;
+    }).join('\n');
+  }
+
+  objects.forEach(obj => {
+    const img = new Image();
+    img.src = `../assets/backgrounds/${obj.src}`;
+    img.style.cssText = `position:absolute;left:${obj.x}px;top:${obj.y}px;`
+      + `width:${obj.dispW}px;height:auto;cursor:move;user-select:none;`
+      + `filter:drop-shadow(0 4px 10px rgba(0,0,0,0.8));`;
+
+    img.onload = () => {
+      obj._dispH = Math.round(obj.dispW * img.naturalHeight / img.naturalWidth);
+      updateCoords();
+    };
+
+    const badge = document.createElement('div');
+    badge.textContent = obj.label;
+    badge.style.cssText = `position:absolute;left:${obj.x}px;top:${obj.y - 18}px;`
+      + 'font-size:10px;color:#e8a838;background:rgba(13,17,23,0.85);'
+      + 'padding:1px 5px;pointer-events:none;white-space:nowrap;z-index:10;';
+    wrap.appendChild(badge);
+
+    img.addEventListener('mouseenter', () => { img.src = `../assets/backgrounds/${obj.hov}`; });
+    img.addEventListener('mouseleave', () => { if (!img._drag) img.src = `../assets/backgrounds/${obj.src}`; });
+
+    let drag = false, sx, sy, ox, oy;
+    img.addEventListener('mousedown', e => {
+      e.preventDefault(); drag = img._drag = true;
+      sx = e.clientX; sy = e.clientY; ox = obj.x; oy = obj.y;
+      img.style.zIndex = 99; badge.style.zIndex = 100;
+    });
+    document.addEventListener('mousemove', e => {
+      if (!drag) return;
+      obj.x = ox + (e.clientX - sx);
+      obj.y = oy + (e.clientY - sy);
+      img.style.left   = obj.x + 'px'; img.style.top    = obj.y + 'px';
+      badge.style.left = obj.x + 'px'; badge.style.top  = (obj.y - 18) + 'px';
+      updateCoords();
+    });
+    document.addEventListener('mouseup', () => {
+      if (drag) { drag = img._drag = false; img.style.zIndex = ''; updateCoords(); }
+    });
+
+    img.addEventListener('wheel', e => {
+      e.preventDefault();
+      obj.dispW = Math.max(40, Math.min(GW, obj.dispW - e.deltaY * 0.5));
+      img.style.width = obj.dispW + 'px';
+      if (img.naturalWidth) obj._dispH = Math.round(obj.dispW * img.naturalHeight / img.naturalWidth);
+      updateCoords();
+    });
+
+    wrap.appendChild(img);
+  });
+
+  updateCoords();
+}
+
+showTableComposer();
+
+// ── Zone Editor ───────────────────────────────────────────────────────────────
+// table_inner + объекты (полупрозрачно) + перетаскиваемые/ресайзируемые зоны.
+// Архив — 2 отдельных зоны. Вывод — готовый код для RoomScene.js.
+
+function showZoneEditor() {
+  const GW = 1280, GH = 720;
+
+  // Начальные значения из RoomScene.js (в долях W/H)
+  const zones = [
+    { key:'book',       label:'Книга',          color:'#ffe033',
+      cx:0.4909, cy:0.4882, w:0.2943, h:0.5875 },
+    { key:'phone',      label:'Телефон',         color:'#33aaff',
+      cx:0.8242, cy:0.2403, w:0.2734, h:0.4333 },
+    { key:'bell',       label:'Колокольчик',     color:'#44ee88',
+      cx:0.2039, cy:0.6778, w:0.1266, h:0.2278 },
+    { key:'ashtray',    label:'Пепельница',      color:'#ee88ff',
+      cx:0.7250, cy:0.5264, w:0.1094, h:0.1972 },
+    { key:'archives_1', label:'Архив лист 1',    color:'#ff8833',
+      cx:0.766,  cy:0.863,  w:0.156,  h:0.300  },
+    { key:'archives_2', label:'Архив лист 2',    color:'#ff6622',
+      cx:0.900,  cy:0.719,  w:0.174,  h:0.350  },
+  ];
+
+  // Объекты-изображения (полупрозрачно, только для ориентира)
+  const objs = [
+    { src:'book.png',     cx:0.4909, cy:0.4882, w:0.2943 },
+    { src:'phone.png',    cx:0.8242, cy:0.2403, w:0.2734 },
+    { src:'bell.png',     cx:0.2039, cy:0.6778, w:0.1266 },
+    { src:'ashtray.png',  cx:0.7250, cy:0.5264, w:0.1094 },
+    { src:'archives.png', cx:0.8406, cy:0.7715, w:0.3000 },
+  ];
+
+  const section = document.createElement('div');
+  section.style.cssText = 'margin-top:56px;border-top:1px solid #2e4057;padding-top:32px;';
+
+  const h2 = document.createElement('h2');
+  h2.style.cssText = 'color:#e8a838;font-size:16px;margin-bottom:6px;';
+  h2.textContent = 'Редактор зон (1280×720)';
+  section.appendChild(h2);
+
+  const note = document.createElement('p');
+  note.className = 'note';
+  note.innerHTML = '<b>Drag</b> зоны — перемещение. <b>Угловые квадраты</b> — ресайз. '
+    + 'Объекты показаны полупрозрачно для ориентира.';
+  section.appendChild(note);
+
+  // Контейнер 1280×720
+  const wrap = document.createElement('div');
+  wrap.style.cssText = `position:relative;width:${GW}px;height:${GH}px;`
+    + 'overflow:hidden;border:1px solid #2e4057;';
+
+  const bg = document.createElement('img');
+  bg.src = '../assets/backgrounds/table_inner.png';
+  bg.style.cssText = `position:absolute;left:0;top:0;width:${GW}px;height:${GH}px;`
+    + 'object-fit:fill;pointer-events:none;';
+  wrap.appendChild(bg);
+  section.appendChild(wrap);
+
+  // Объекты (полупрозрачно)
+  objs.forEach(o => {
+    const img = new Image();
+    img.src = `../assets/backgrounds/${o.src}`;
+    img.onload = () => {
+      const dw = o.w * GW;
+      const dh = dw * img.naturalHeight / img.naturalWidth;
+      img.style.cssText = `position:absolute;`
+        + `left:${Math.round(o.cx*GW - dw/2)}px;`
+        + `top:${Math.round(o.cy*GH - dh/2)}px;`
+        + `width:${Math.round(dw)}px;height:${Math.round(dh)}px;`
+        + 'opacity:0.45;pointer-events:none;'
+        + 'filter:drop-shadow(0 3px 6px rgba(0,0,0,0.6));';
+      wrap.appendChild(img);
+    };
+  });
+
+  // ── Вывод координат ───────────────────────────────────────────────────────
+  const coords = document.createElement('pre');
+  coords.style.cssText = 'margin-top:12px;font-size:11px;color:#7a8599;line-height:1.8;';
+  section.appendChild(coords);
+
+  const copyBtn = document.createElement('button');
+  copyBtn.textContent = '📋 Скопировать зоны для RoomScene.js';
+  copyBtn.style.cssText = 'margin-top:8px;background:#1a2233;color:#e8a838;border:1px solid #2e4057;'
+    + 'padding:6px 14px;cursor:pointer;font-family:monospace;font-size:12px;';
+  copyBtn.onclick = () => {
+    navigator.clipboard.writeText(coords.textContent).then(() => {
+      copyBtn.textContent = '✓ Скопировано!';
+      setTimeout(() => copyBtn.textContent = '📋 Скопировать зоны для RoomScene.js', 1500);
+    });
+  };
+  section.appendChild(copyBtn);
+  document.body.appendChild(section);
+
+  function updateCoords() {
+    const singles = zones.filter(z => !z.key.startsWith('archives_'));
+    const arch1   = zones.find(z => z.key === 'archives_1');
+    const arch2   = zones.find(z => z.key === 'archives_2');
+
+    const lines = singles.map(z =>
+      `// ${z.label}\n{ cx: W*${z.cx.toFixed(4)}, cy: H*${z.cy.toFixed(4)},`
+      + ` w: W*${z.w.toFixed(4)}, zoneH: H*${z.h.toFixed(4)} },`
+    );
+    if (arch1 && arch2) {
+      lines.push(
+        `// Архив — 2 зоны\nzones: [\n`
+        + `  { cx: W*${arch1.cx.toFixed(4)}, cy: H*${arch1.cy.toFixed(4)},`
+        + ` w: W*${arch1.w.toFixed(4)}, h: H*${arch1.h.toFixed(4)} },\n`
+        + `  { cx: W*${arch2.cx.toFixed(4)}, cy: H*${arch2.cy.toFixed(4)},`
+        + ` w: W*${arch2.w.toFixed(4)}, h: H*${arch2.h.toFixed(4)} },\n],`
+      );
+    }
+    coords.textContent = lines.join('\n');
+  }
+
+  // ── Зоны ─────────────────────────────────────────────────────────────────
+  const HANDLE = 10; // размер углового хэндла
+
+  zones.forEach(z => {
+    // Конвертируем cx/cy/w/h (доли) → left/top/width/height (px)
+    const toRect = () => ({
+      l: Math.round((z.cx - z.w/2) * GW),
+      t: Math.round((z.cy - z.h/2) * GH),
+      w: Math.round(z.w * GW),
+      h: Math.round(z.h * GH),
+    });
+    const fromRect = (l, t, w, h) => {
+      z.cx = (l + w/2) / GW; z.cy = (t + h/2) / GH;
+      z.w  = w / GW;         z.h  = h / GH;
+    };
+
+    // Рамка зоны
+    const box = document.createElement('div');
+    const applyRect = () => {
+      const r = toRect();
+      box.style.left   = r.l + 'px'; box.style.top    = r.t + 'px';
+      box.style.width  = r.w + 'px'; box.style.height = r.h + 'px';
+      handles.forEach(([hEl, hx, hy]) => {
+        hEl.style.left = (hx === 0 ? r.l - HANDLE/2 : r.l + r.w - HANDLE/2) + 'px';
+        hEl.style.top  = (hy === 0 ? r.t - HANDLE/2 : r.t + r.h - HANDLE/2) + 'px';
+      });
+      lbl.style.left = r.l + 'px';
+      lbl.style.top  = (r.t - 18) + 'px';
+    };
+
+    box.style.cssText = 'position:absolute;box-sizing:border-box;cursor:move;'
+      + `border:2px solid ${z.color};background:${z.color}22;`;
+    wrap.appendChild(box);
+
+    // Label
+    const lbl = document.createElement('div');
+    lbl.textContent = z.label;
+    lbl.style.cssText = 'position:absolute;font-size:10px;pointer-events:none;white-space:nowrap;'
+      + `color:${z.color};background:rgba(13,17,23,0.8);padding:1px 4px;z-index:20;`;
+    wrap.appendChild(lbl);
+
+    // Drag коробки
+    let dragging = false, dsx, dsy, dl, dt;
+    box.addEventListener('mousedown', e => {
+      if (e.target !== box) return;
+      e.preventDefault(); dragging = true;
+      const r = toRect(); dl = r.l; dt = r.t;
+      dsx = e.clientX; dsy = e.clientY;
+      box.style.zIndex = 50;
+    });
+    document.addEventListener('mousemove', e => {
+      if (!dragging) return;
+      const r = toRect();
+      fromRect(dl + (e.clientX-dsx), dt + (e.clientY-dsy), r.w, r.h);
+      applyRect(); updateCoords();
+    });
+    document.addEventListener('mouseup', () => {
+      if (dragging) { dragging = false; box.style.zIndex = ''; }
+    });
+
+    // Угловые хэндлы [el, hx=0/1(left/right), hy=0/1(top/bottom)]
+    const handles = [];
+    [[0,0],[1,0],[0,1],[1,1]].forEach(([hx, hy]) => {
+      const h = document.createElement('div');
+      h.style.cssText = `position:absolute;width:${HANDLE}px;height:${HANDLE}px;`
+        + `background:${z.color};border:1px solid #000;cursor:nwse-resize;z-index:51;`
+        + 'box-sizing:border-box;';
+      wrap.appendChild(h);
+      handles.push([h, hx, hy]);
+
+      let rz = false, rsx, rsy, rl, rt, rw, rh;
+      h.addEventListener('mousedown', e => {
+        e.preventDefault(); e.stopPropagation(); rz = true;
+        const r = toRect(); rl=r.l; rt=r.t; rw=r.w; rh=r.h;
+        rsx=e.clientX; rsy=e.clientY;
+      });
+      document.addEventListener('mousemove', e => {
+        if (!rz) return;
+        const dx = e.clientX-rsx, dy = e.clientY-rsy;
+        let nl=rl, nt=rt, nw=rw, nh=rh;
+        if (hx===0) { nl=rl+dx; nw=Math.max(20, rw-dx); }
+        else        { nw=Math.max(20, rw+dx); }
+        if (hy===0) { nt=rt+dy; nh=Math.max(20, rh-dy); }
+        else        { nh=Math.max(20, rh+dy); }
+        fromRect(nl, nt, nw, nh); applyRect(); updateCoords();
+      });
+      document.addEventListener('mouseup', () => { rz = false; });
+    });
+
+    applyRect();
+  });
+
+  updateCoords();
+}
+
+showZoneEditor();
 </script>
 </body>
 </html>
