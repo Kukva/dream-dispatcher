@@ -21,6 +21,12 @@ class GameScene extends Phaser.Scene {
     this.adminVisible       = window.__adminMode || false;
     this._pendingMetaUnlocks    = [];
     this._controlAccepted       = 0;
+
+    this.hintCharges     = 3;
+    this.slowCharges     = 2;
+    this.slowCooldownLeft  = 0;
+    this.slowActive        = false;
+    this.slowDurationLeft  = 0;
     this._controlRefused        = 0;
     this._controlRefusedActive  = false;  // активный отказ через модалку в эту ночь
 
@@ -59,6 +65,7 @@ class GameScene extends Phaser.Scene {
     this.createClientCards();
     this.createDreamCards();
     this.createBottomPanel();
+    // this.createToolItems(); // временно отключено
     this.setupDragHandlers();
     this.setupESC();
     this.setupLida();
@@ -185,7 +192,7 @@ class GameScene extends Phaser.Scene {
     pauseBtn.on('pointerout',  () => { pauseBtn.setColor('#7a8599'); drawPauseBtn(false); });
     pauseBtn.on('pointerdown', () => { if (!this.isEnding) { this.scene.launch('PauseScene', { from: 'GameScene' }); this.scene.pause(); } });
 
-    this.add.text(82, 30, `НОЧЬ ${this.night}`, {
+    this.add.text(82, 30, t('hud_night', { n: this.night }), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '16px',
       color: '#e8a838',
@@ -207,21 +214,21 @@ class GameScene extends Phaser.Scene {
     this.timerBarGfx = this.add.graphics();
     this.drawTimerBar(1.0);
 
-    this.scoreText = this.add.text(1260, 30, `ОЧКИ: ${this.totalScore}`, {
+    this.scoreText = this.add.text(1260, 30, t('hud_score', { n: this.totalScore }), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '16px',
       color: '#d4cfc8',
       resolution: RESOLUTION
     }).setOrigin(1, 0.5);
 
-    this.add.text(16, 63, 'ОЧЕРЕДЬ КЛИЕНТОВ', {
+    this.add.text(16, 63, t('hud_clients'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '10px',
       color: '#2e4057',
       letterSpacing: 2,
       resolution: RESOLUTION
     });
-    this.add.text(476, 63, 'СКЛАД СНОВ', {
+    this.add.text(476, 63, t('hud_dreams'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '10px',
       color: '#2e4057',
@@ -280,7 +287,7 @@ class GameScene extends Phaser.Scene {
       resolution: RESOLUTION
     });
 
-    const ageLabel = this.add.text(-w / 2 + 12, -h / 2 + 30, `${client.age} лет`, {
+    const ageLabel = this.add.text(-w / 2 + 12, -h / 2 + 30, t('client_age', { n: client.age }), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: fs(11),
       color: '#7a8599',
@@ -306,7 +313,7 @@ class GameScene extends Phaser.Scene {
     container.add([bg, nameLabel, ageLabel, descLabel, tagLabel]);
 
     if (client.vip) {
-      const vipLabel = this.add.text(w / 2 - 10, -h / 2 + 10, 'VIP', {
+      const vipLabel = this.add.text(w / 2 - 10, -h / 2 + 10, t('client_vip'), {
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize: fs(11),
         color: '#e8a838',
@@ -317,7 +324,7 @@ class GameScene extends Phaser.Scene {
     }
 
     if (client.personal_timer) {
-      const timerLabel = this.add.text(w / 2 - 10, -h / 2 + 27, `⏱ ${client.personal_timer}с`, {
+      const timerLabel = this.add.text(w / 2 - 10, -h / 2 + 27, t('client_timer', { n: client.personal_timer }), {
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize: fs(10),
         color: '#c94f4f',
@@ -526,7 +533,7 @@ class GameScene extends Phaser.Scene {
     container.add([bg, hintGfx, nameLabel, tagLabel, descLabel]);
 
     if (dream.buggy) {
-      const bugLabel = this.add.text(-w / 2 + 12, h / 2 - 18, '⚠ ГЛЮЧНЫЙ', {
+      const bugLabel = this.add.text(-w / 2 + 12, h / 2 - 18, t('dream_buggy'), {
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize: fs(10),
         color: '#c94f4f',
@@ -534,7 +541,7 @@ class GameScene extends Phaser.Scene {
       });
       container.add(bugLabel);
     } else if (dream.special_control) {
-      const specLabel = this.add.text(-w / 2 + 12, h / 2 - 18, '★ ОСОБЫЙ', {
+      const specLabel = this.add.text(-w / 2 + 12, h / 2 - 18, t('dream_special'), {
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize: fs(10),
         color: '#e8a838',
@@ -688,7 +695,7 @@ class GameScene extends Phaser.Scene {
     this.stats.total++;
     this.stats[result]++;
     this.totalScore += points;
-    this.scoreText.setText(`ОЧКИ: ${this.totalScore}`);
+    this.scoreText.setText(t('hud_score', { n: this.totalScore }));
 
     if (result === 'fail') {
       this.consecutivePenalties++;
@@ -759,7 +766,10 @@ class GameScene extends Phaser.Scene {
   }
 
   showResultLabel(x, y, result) {
-    const label = this.add.text(x, y - 10, MatchingEngine.labelForResult(result), {
+    const RESULT_LABELS = { 'ОТЛИЧНО': t('result_excellent'), 'НЕПЛОХО': t('result_ok'), 'ПРОВАЛ': t('result_fail') };
+    const rawLabel = MatchingEngine.labelForResult(result);
+    const localizedLabel = RESULT_LABELS[rawLabel] || rawLabel;
+    const label = this.add.text(x, y - 10, localizedLabel, {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '22px',
       color: MatchingEngine.colorForResult(result),
@@ -846,7 +856,7 @@ class GameScene extends Phaser.Scene {
       resolution: RESOLUTION
     });
 
-    this.add.text(640, 710, 'клик по клиенту → выбрать  |  клик по сну → назначить  |  перетащить сон на клиента  |  ESC — пауза', {
+    this.add.text(640, 710, t('hud_hint'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '11px',
       color: '#7a8599',
@@ -857,10 +867,10 @@ class GameScene extends Phaser.Scene {
   }
 
   updateBottomPanel(client) {
-    this.btName.setText(`${client.name}, ${client.age} лет`);
+    this.btName.setText(t('client_name_age', { name: client.name, age: client.age }));
     this.btDesc.setText(client.description);
-    this.btPreferred.setText(`Желает: ${client.tags_preferred.join(', ')}`);
-    this.btForbidden.setText(`Запрет:  ${client.tags_forbidden.join(', ')}`);
+    this.btPreferred.setText(t('client_wants', { tags: client.tags_preferred.join(', ') }));
+    this.btForbidden.setText(t('client_forbidden', { tags: client.tags_forbidden.join(', ') }));
   }
 
   clearBottomPanel() {
@@ -893,15 +903,23 @@ class GameScene extends Phaser.Scene {
   tickTimer() {
     this.timeLeft = Math.max(0, this.timeLeft - this.adminSpeedMult);
     this.updateTimerDisplay();
+    this._tickSlowdown();
     if (this.timeLeft <= 0) this.endNight();
   }
 
   updateTimerDisplay() {
-    const m = Math.floor(this.timeLeft / 60);
-    const s = this.timeLeft % 60;
+    const total = Math.ceil(this.timeLeft);
+    const m = Math.floor(total / 60);
+    const s = total % 60;
     this.timerText.setText(`${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`);
-    this.timerText.setColor(this.timeLeft < 20 ? '#c94f4f' : '#d4cfc8');
-    this.drawTimerBar(this.timeLeft / this.nightDuration);
+    if (this.slowActive) {
+      this.timerText.setColor('#80c4e8');
+    } else {
+      this.timerText.setColor(this.timeLeft < 20 ? '#c94f4f' : '#d4cfc8');
+    }
+    // Math.ceil даёт целые шаги: при замедлении хотбар двигается той же величиной,
+    // но реже — раз в (1 / adminSpeedMult) реальных секунд.
+    this.drawTimerBar(Math.ceil(this.timeLeft) / this.nightDuration);
   }
 
   // ── SCENE TRANSITIONS ──────────────────────────────────
@@ -1035,7 +1053,7 @@ class GameScene extends Phaser.Scene {
     const iconGfx = this.add.graphics().setDepth(46).setAlpha(0);
     this._drawToastIcon(iconGfx, ach.icon, TX + 22, TY + TH / 2, 20, col);
 
-    const label = this.add.text(TX + 40, TY + 8, '★ ДОСТИЖЕНИЕ', {
+    const label = this.add.text(TX + 40, TY + 8, t('achievement_label'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: fs(9), color: '#' + ach.color, resolution: RESOLUTION
     }).setDepth(46).setAlpha(0);
@@ -1133,7 +1151,7 @@ class GameScene extends Phaser.Scene {
     panelBg.strokeRect(PX, PY, PW, PH);
     els.push(panelBg);
 
-    els.push(this.add.text(W / 2, PY + 30, '⚠  ОСОБЫЙ ПРОТОКОЛ', {
+    els.push(this.add.text(W / 2, PY + 30, t('modal_protocol_title'), {
       fontFamily: "'Special Elite', cursive",
       fontSize: '26px', color: '#c94f4f', resolution: RESOLUTION
     }).setOrigin(0.5).setDepth(202));
@@ -1143,7 +1161,7 @@ class GameScene extends Phaser.Scene {
       fontSize: '18px', color: '#e8a838', fontStyle: 'bold', resolution: RESOLUTION
     }).setOrigin(0.5).setDepth(202));
 
-    els.push(this.add.text(W / 2, PY + 100, `Клиент: ${client.name}`, {
+    els.push(this.add.text(W / 2, PY + 100, t('modal_protocol_client', { name: client.name }), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '13px', color: '#7a8599', resolution: RESOLUTION
     }).setOrigin(0.5).setDepth(202));
@@ -1153,17 +1171,13 @@ class GameScene extends Phaser.Scene {
     div.lineBetween(PX + 20, PY + 120, PX + PW - 20, PY + 120);
     els.push(div);
 
-    els.push(this.add.text(W / 2, PY + 170, [
-      'Применение этого протокола будет зафиксировано',
-      'в отдельном отчёте руководства.',
-      'Вы подтверждаете назначение?'
-    ].join('\n'), {
+    els.push(this.add.text(W / 2, PY + 170, t('modal_protocol_body'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '14px', color: '#d4cfc8', align: 'center',
       lineSpacing: 6, resolution: RESOLUTION
     }).setOrigin(0.5).setDepth(202));
 
-    const acceptBtn = this.add.text(W / 2 - 110, PY + PH - 40, '[ ПРИНЯТЬ ]', {
+    const acceptBtn = this.add.text(W / 2 - 110, PY + PH - 40, t('modal_accept'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '20px', color: '#c94f4f', resolution: RESOLUTION
     }).setOrigin(0.5).setDepth(202).setInteractive({ useHandCursor: true });
@@ -1171,7 +1185,7 @@ class GameScene extends Phaser.Scene {
     acceptBtn.on('pointerout',  () => acceptBtn.setColor('#c94f4f'));
     els.push(acceptBtn);
 
-    const refuseBtn = this.add.text(W / 2 + 110, PY + PH - 40, '[ ОТКАЗАТЬСЯ ]', {
+    const refuseBtn = this.add.text(W / 2 + 110, PY + PH - 40, t('modal_refuse'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '20px', color: '#7a8599', resolution: RESOLUTION
     }).setOrigin(0.5).setDepth(202).setInteractive({ useHandCursor: true });
@@ -1214,7 +1228,7 @@ class GameScene extends Phaser.Scene {
       fontFamily: "'Special Elite', cursive",
       fontSize: '26px', color: '#e8a838', resolution: RESOLUTION
     }).setOrigin(0.5).setDepth(202));
-    els.push(this.add.text(PX + 82, PY + 34, 'Рина', {
+    els.push(this.add.text(PX + 82, PY + 34, t('rina_remove_title'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '12px', color: '#e8a838', fontStyle: 'bold', resolution: RESOLUTION
     }).setDepth(202));
@@ -1224,19 +1238,13 @@ class GameScene extends Phaser.Scene {
     divGfx.lineBetween(PX + 20, PY + 76, PX + PW - 20, PY + 76);
     els.push(divGfx);
 
-    els.push(this.add.text(W / 2, PY + 148, [
-      '«Три отказа. Я поняла ваши намерения.',
-      '',
-      'Могу убрать этот протокол из склада навсегда —',
-      'больше он не появится. Но этот выбор тоже',
-      'будет зафиксирован.»'
-    ].join('\n'), {
+    els.push(this.add.text(W / 2, PY + 148, t('rina_remove_body'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '15px', color: '#d4cfc8',
       align: 'center', lineSpacing: 6, resolution: RESOLUTION
     }).setOrigin(0.5).setDepth(202));
 
-    const removeBtn = this.add.text(W / 2 - 140, PY + PH - 42, '[ УБРАТЬ НАВСЕГДА ]', {
+    const removeBtn = this.add.text(W / 2 - 140, PY + PH - 42, t('rina_remove_btn'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '18px', color: '#c94f4f', resolution: RESOLUTION
     }).setOrigin(0.5).setDepth(202).setInteractive({ useHandCursor: true });
@@ -1244,7 +1252,7 @@ class GameScene extends Phaser.Scene {
     removeBtn.on('pointerout',  () => removeBtn.setColor('#c94f4f'));
     els.push(removeBtn);
 
-    const keepBtn = this.add.text(W / 2 + 140, PY + PH - 42, '[ ОСТАВИТЬ ]', {
+    const keepBtn = this.add.text(W / 2 + 140, PY + PH - 42, t('rina_keep_btn'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '18px', color: '#7a8599', resolution: RESOLUTION
     }).setOrigin(0.5).setDepth(202).setInteractive({ useHandCursor: true });
@@ -1317,7 +1325,7 @@ class GameScene extends Phaser.Scene {
     const PX  = this._lidaPX();
     const PY  = this._getNextLidaY();
 
-    const label = this.add.text(PX + PAD, PY + PAD, '— Лида', {
+    const label = this.add.text(PX + PAD, PY + PAD, t('lida_label'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: fs(10), color: '#4a6080', resolution: RESOLUTION
     }).setDepth(41).setAlpha(0);
@@ -1568,7 +1576,7 @@ class GameScene extends Phaser.Scene {
       cc.destroy();
       this.clientContainers[i] = null;
     });
-    this.scoreText.setText(`ОЧКИ: ${this.totalScore}`);
+    this.scoreText.setText(t('hud_score', { n: this.totalScore }));
     this.endNight();
   }
 
@@ -1579,6 +1587,190 @@ class GameScene extends Phaser.Scene {
     if (this.adminSpeedLabel) {
       this.adminSpeedLabel.setText(`[СКОРОСТЬ: ${this.adminSpeedMult}x]`);
     }
+  }
+
+  // ── TOOL ITEMS (bell + ashtray) ────────────────────────
+
+  createToolItems() {
+    // Blocker: поглощает клики в зоне нижней панели, не пропуская их к карточкам снов.
+    // Создаётся ДО хит-зон инструментов — Phaser отдаёт приоритет последним добавленным,
+    // поэтому bell/ashtray-зоны, добавленные позже, перехватят события первыми.
+    this.add.zone(640, 660, 1280, 120).setInteractive();
+
+    const BELL_X = 34, BELL_Y = 683;
+    const ASH_X  = 1246, ASH_Y = 683;
+    const bellW  = 38, ashW = 34;
+
+    // Bell — base image
+    if (this.textures.exists('bell')) {
+      this._bellBase = this.add.image(BELL_X, BELL_Y, 'bell');
+      this._bellBase.setDisplaySize(bellW, bellW * this._bellBase.height / this._bellBase.width);
+    } else { this._bellBase = null; }
+
+    // Bell — light overlay
+    if (this.textures.exists('bell_light')) {
+      this._bellLight = this.add.image(BELL_X, BELL_Y, 'bell_light');
+      if (this._bellBase) this._bellLight.setDisplaySize(this._bellBase.displayWidth, this._bellBase.displayHeight);
+      this._bellLight.setAlpha(0);
+    } else { this._bellLight = null; }
+
+    // Bell — charge dots
+    this._bellChargeText = this.add.text(BELL_X, BELL_Y + 24, '', {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: '9px', color: '#e8a838', resolution: RESOLUTION
+    }).setOrigin(0.5, 0).setDepth(10);
+    this._updateBellUI();
+
+    // Bell — hit zone
+    const bellZone = this.add.zone(BELL_X, BELL_Y, 54, 54).setInteractive({ useHandCursor: true });
+    bellZone.on('pointerover', () => {
+      if (this._bellLight) this.tweens.add({ targets: this._bellLight, alpha: 1, duration: dur(100) });
+    });
+    bellZone.on('pointerout', () => {
+      if (this._bellLight) this.tweens.add({ targets: this._bellLight, alpha: 0, duration: dur(100) });
+    });
+    bellZone.on('pointerdown', () => this.useBellHint());
+
+    // Ashtray — base image
+    if (this.textures.exists('ashtray')) {
+      this._ashBase = this.add.image(ASH_X, ASH_Y, 'ashtray');
+      this._ashBase.setDisplaySize(ashW, ashW * this._ashBase.height / this._ashBase.width);
+    } else { this._ashBase = null; }
+
+    // Ashtray — light overlay
+    if (this.textures.exists('ashtray_light')) {
+      this._ashLight = this.add.image(ASH_X, ASH_Y, 'ashtray_light');
+      if (this._ashBase) this._ashLight.setDisplaySize(this._ashBase.displayWidth, this._ashBase.displayHeight);
+      this._ashLight.setAlpha(0);
+    } else { this._ashLight = null; }
+
+    // Ashtray — charge dots
+    this._ashChargeText = this.add.text(ASH_X, ASH_Y + 24, '', {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: '9px', color: '#e8a838', resolution: RESOLUTION
+    }).setOrigin(0.5, 0).setDepth(10);
+
+    // Ashtray — cooldown bar
+    this._ashCooldownBg   = this.add.graphics().setDepth(10);
+    this._ashCooldownFill = this.add.graphics().setDepth(10);
+    this._drawAshCooldown(1);
+    this._updateAshUI();
+
+    // Ashtray — hit zone
+    const ashZone = this.add.zone(ASH_X, ASH_Y, 54, 54).setInteractive({ useHandCursor: true });
+    ashZone.on('pointerover', () => {
+      if (this._ashLight) this.tweens.add({ targets: this._ashLight, alpha: 1, duration: dur(100) });
+    });
+    ashZone.on('pointerout', () => {
+      if (this._ashLight) this.tweens.add({ targets: this._ashLight, alpha: 0, duration: dur(100) });
+    });
+    ashZone.on('pointerdown', () => this.useAshtraySlowdown());
+  }
+
+  _updateBellUI() {
+    const dots = Array(3).fill(0).map((_, i) => i < this.hintCharges ? '♦' : '·').join(' ');
+    this._bellChargeText.setText(dots);
+  }
+
+  _updateAshUI() {
+    const dots = Array(2).fill(0).map((_, i) => i < this.slowCharges ? '♦' : '·').join(' ');
+    this._ashChargeText.setText(dots);
+  }
+
+  _drawAshCooldown(fraction) {
+    const BAR_W = 38, BAR_H = 3;
+    const bx = 1246 - BAR_W / 2, by = 683 + 30;
+    this._ashCooldownBg.clear();
+    this._ashCooldownBg.fillStyle(0x1a2233);
+    this._ashCooldownBg.fillRect(bx, by, BAR_W, BAR_H);
+    this._ashCooldownFill.clear();
+    if (fraction > 0) {
+      this._ashCooldownFill.fillStyle(fraction < 1 ? 0x4a6080 : 0xe8a838);
+      this._ashCooldownFill.fillRect(bx, by, BAR_W * fraction, BAR_H);
+    }
+  }
+
+  useBellHint() {
+    if (this.isEnding) return;
+    if (this.hintCharges <= 0) {
+      const phrases = [t('bell_empty_1'), t('bell_empty_2'), t('bell_empty_3')];
+      this._showToolGlitch(this._bellBase, this._bellLight);
+      this._showToolPhrase(34, 660, Phaser.Utils.Array.GetRandom(phrases));
+      return;
+    }
+    if (this.selectedClientIndex < 0) {
+      this._showToolPhrase(34, 660, t('bell_no_client'));
+      return;
+    }
+    this.hintCharges--;
+    this._updateBellUI();
+    const client = this.pendingClients[this.selectedClientIndex];
+    if (client) this.highlightDreamsForClient(client);
+  }
+
+  useAshtraySlowdown() {
+    if (this.isEnding) return;
+    if (this.slowCharges <= 0 || this.slowCooldownLeft > 0 || this.slowActive) {
+      const phrases = [t('ash_empty_1'), t('ash_empty_2'), t('ash_empty_3')];
+      this._showToolGlitch(this._ashBase, this._ashLight);
+      this._showToolPhrase(1246, 660, Phaser.Utils.Array.GetRandom(phrases));
+      return;
+    }
+    this.slowCharges--;
+    this._updateAshUI();
+    this.slowActive = true;
+    this.slowDurationLeft = 8;
+    this.adminSpeedMult = 0.25;
+    if (this.timerText) this.timerText.setColor('#80c4e8');
+    this._drawAshCooldown(0);
+  }
+
+  _tickSlowdown() {
+    if (this.slowActive) {
+      this.slowDurationLeft--;
+      if (this.slowDurationLeft <= 0) {
+        this.slowActive = false;
+        this.adminSpeedMult = 1;
+        if (this.timerText) this.timerText.setColor('#d4cfc8');
+        this.slowCooldownLeft = 25;
+      }
+    } else if (this.slowCooldownLeft > 0) {
+      this.slowCooldownLeft--;
+      const fraction = 1 - this.slowCooldownLeft / 25;
+      this._drawAshCooldown(fraction);
+    }
+  }
+
+  _showToolGlitch(baseImg, lightImg) {
+    if (!baseImg) return;
+    const ox = baseImg.x;
+    const targets = [baseImg, lightImg].filter(Boolean);
+    this.tweens.add({
+      targets,
+      x: ox + 4, duration: dur(45), yoyo: true, repeat: 3,
+      onComplete: () => targets.forEach(t => { t.x = ox; })
+    });
+    baseImg.setTint(0xff4444);
+    this.time.delayedCall(dur(280), () => { if (baseImg.active) baseImg.clearTint(); });
+  }
+
+  _showToolPhrase(x, y, text) {
+    const t = this.add.text(x, y, text, {
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: fs(11), color: '#7a8599',
+      stroke: '#000000', strokeThickness: 2,
+      resolution: RESOLUTION
+    }).setOrigin(0.5, 1).setDepth(30).setAlpha(0);
+    this.tweens.add({
+      targets: t, alpha: 1, y: y - 12, duration: dur(180),
+      onComplete: () => {
+        this.tweens.add({
+          targets: t, alpha: 0, y: y - 34, duration: dur(700),
+          delay: dur(500),
+          onComplete: () => { if (t.active) t.destroy(); }
+        });
+      }
+    });
   }
 
   // ── DREAM SELECTION ────────────────────────────────────

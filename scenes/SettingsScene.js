@@ -20,17 +20,17 @@ class SettingsScene extends Phaser.Scene {
 
     const ROW_DEFS = [
       {
-        label: 'Размер шрифта',
-        hint:  'Применяется при входе в следующую игровую сцену',
+        label: t('set_font_label'),
+        hint:  t('set_font_hint'),
         build: (cx, ex, y) => this.buildSegments(cx, ex, y, 'fontSize', ['обычный', 'крупный'])
       },
       {
-        label: 'Анимации карточек',
-        hint:  'Выкл = мгновенные назначения (для слабых ПК)',
+        label: t('set_anim_label'),
+        hint:  t('set_anim_hint'),
         build: (cx, ex, y) => this.buildToggle(cx, y, 'animEnabled')
       },
       {
-        label: 'Полноэкранный режим',
+        label: t('set_fs_label'),
         hint:  null,
         build: (cx, ex, y) => this.buildFullscreenBtn(cx, y)
       }
@@ -55,7 +55,7 @@ class SettingsScene extends Phaser.Scene {
     panel.lineStyle(2, 0x2e4057);
     panel.strokeRect(PX, PY, PW, PH);
 
-    this.add.text(W / 2, PY + 38, 'НАСТРОЙКИ', {
+    this.add.text(W / 2, PY + 38, t('set_title'), {
       fontFamily: "'Special Elite', cursive",
       fontSize: fs(32),
       color: '#e8a838',
@@ -98,12 +98,12 @@ class SettingsScene extends Phaser.Scene {
     divBot.lineBetween(PX + 20, footerTopY + 10, PX + PW - 20, footerTopY + 10);
 
     const btnY = footerTopY + 46;
-    this.makeButton(W / 2 - 90, btnY, '[ СОХРАНИТЬ ]', '#e8a838', '#ffffff', () => {
+    this.makeButton(W / 2 - 90, btnY, t('btn_save'), '#e8a838', '#ffffff', () => {
       SaveSystem.saveSettings(this.settings);
       applySettings();
       this.close();
     });
-    this.makeButton(W / 2 + 90, btnY, '[ ОТМЕНА ]', '#7a8599', '#d4cfc8', () => this.close());
+    this.makeButton(W / 2 + 90, btnY, t('btn_cancel'), '#7a8599', '#d4cfc8', () => this.close());
   }
 
   // ── HELPERS ───────────────────────────────────────
@@ -114,12 +114,14 @@ class SettingsScene extends Phaser.Scene {
     const segW   = Math.floor((totalW - (values.length - 1) * gap) / values.length);
     const refs   = [];
 
+    const fontDisplay = { 'обычный': t('set_font_normal'), 'крупный': t('set_font_large') };
+
     values.forEach((val, vi) => {
       const sx    = cx + vi * (segW + gap);
       const isSel = this.settings[key] === val;
 
       const bg  = this.add.graphics();
-      const txt = this.add.text(sx + segW / 2, y, val, {
+      const txt = this.add.text(sx + segW / 2, y, fontDisplay[val] || val, {
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize:   fs(13),
         color:      isSel ? '#0d1117' : '#7a8599',
@@ -168,7 +170,7 @@ class SettingsScene extends Phaser.Scene {
       bg.fillRect(cx, y - 16, btnW, 32);
       bg.lineStyle(2, on ? 0x4caf82 : 0xc94f4f);
       bg.strokeRect(cx, y - 16, btnW, 32);
-      txt.setText(on ? 'ВКЛ' : 'ВЫКЛ');
+      txt.setText(on ? t('set_anim_on') : t('set_anim_off'));
       txt.setColor(on ? '#4caf82' : '#c94f4f');
     };
     redraw();
@@ -194,7 +196,7 @@ class SettingsScene extends Phaser.Scene {
       bg.fillRect(cx, y - 16, btnW, 32);
       bg.lineStyle(1, 0x4a6080);
       bg.strokeRect(cx, y - 16, btnW, 32);
-      txt.setText(isFS ? 'ВЫЙТИ ИЗ ПОЛНОГО ЭКРАНА' : 'ПОЛНЫЙ ЭКРАН');
+      txt.setText(isFS ? t('set_fs_on') : t('set_fs_off'));
     };
     redraw();
 

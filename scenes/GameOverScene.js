@@ -32,14 +32,14 @@ class GameOverScene extends Phaser.Scene {
     accent.fillRect(0, 0, W, 4);
 
     // ── ЗАГОЛОВОК ─────────────────────────────────────
-    this.add.text(W / 2, 52, 'СМЕНА ЗАВЕРШЕНА', {
+    this.add.text(W / 2, 52, t('over_title'), {
       fontFamily: "'Special Elite', cursive",
       fontSize: '48px',
       color: '#c94f4f',
       resolution: RESOLUTION
     }).setOrigin(0.5);
 
-    this.add.text(W / 2, 100, 'досрочно', {
+    this.add.text(W / 2, 100, t('over_subtitle'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '14px',
       color: '#3a4a5e',
@@ -69,7 +69,7 @@ class GameOverScene extends Phaser.Scene {
     pGfx.fillCircle(100, PANEL_Y + 50, 25);
     pGfx.fillRect(75, PANEL_Y + 80, 50, 65);
 
-    this.add.text(100, PANEL_Y + 170, 'Рина', {
+    this.add.text(100, PANEL_Y + 170, t('rina_remove_title'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '12px',
       color: '#e8a838',
@@ -97,7 +97,7 @@ class GameOverScene extends Phaser.Scene {
     const PAD_L   = LOG_X + 12;
 
     // Заголовок лога
-    this.add.text(LOG_X, LOG_Y - 18, 'ЧТО ПРОИЗОШЛО ЭТОЙ НОЧЬЮ', {
+    this.add.text(LOG_X, LOG_Y - 18, t('over_log_title'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '11px',
       color: '#2e4057',
@@ -113,7 +113,7 @@ class GameOverScene extends Phaser.Scene {
     this.listContainer.setMask(maskGfx.createGeometryMask());
 
     if (this.nightLog.length === 0) {
-      this.listContainer.add(this.add.text(LOG_X + LOG_W / 2, LOG_H / 2, 'Ни одного матча', {
+      this.listContainer.add(this.add.text(LOG_X + LOG_W / 2, LOG_H / 2, t('over_no_matches'), {
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize: '14px', color: '#2e4057', resolution: RESOLUTION
       }).setOrigin(0.5));
@@ -144,8 +144,8 @@ class GameOverScene extends Phaser.Scene {
       });
 
       const mainStr = skipped
-        ? `${entry.clientName}  —  не обслужен`
-        : `${entry.clientName}  →  «${entry.dreamName}»`;
+        ? t('entry_skipped', { c: entry.clientName })
+        : t('entry_assigned', { c: entry.clientName, d: entry.dreamName });
       const mainTxt = this.add.text(PAD_L + 28, ry + 13, mainStr, {
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize: '14px', color: skipped ? '#3a4a5e' : '#d4cfc8', resolution: RESOLUTION
@@ -153,13 +153,13 @@ class GameOverScene extends Phaser.Scene {
 
       let subStr, subCol;
       if (skipped) {
-        subStr = entry.bestDreamName ? `Подошёл бы: «${entry.bestDreamName}»` : 'Подходящего сна не было';
+        subStr = entry.bestDreamName ? t('entry_best_fit', { d: entry.bestDreamName }) : t('entry_no_fit');
         subCol = '#4a5568';
       } else if (entry.result === 'fail') {
-        subStr = entry.bestDreamName ? `Стоило дать: «${entry.bestDreamName}»` : 'Лучшего варианта не было';
+        subStr = entry.bestDreamName ? t('entry_should_give', { d: entry.bestDreamName }) : t('entry_no_better');
         subCol = '#7a8599';
       } else {
-        subStr = entry.result === 'excellent' ? 'Идеально' : 'Неплохо';
+        subStr = entry.result === 'excellent' ? t('entry_perfect') : t('entry_decent');
         subCol = col;
       }
 
@@ -168,7 +168,7 @@ class GameOverScene extends Phaser.Scene {
         fontSize: '11px', color: subCol, resolution: RESOLUTION
       });
 
-      const hintTxt = this.add.text(W - 30, ry + 37, '[ подробнее ]', {
+      const hintTxt = this.add.text(W - 30, ry + 37, t('entry_details'), {
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize: '10px', color: '#2e4057', resolution: RESOLUTION
       }).setOrigin(1, 0);
@@ -206,17 +206,17 @@ class GameOverScene extends Phaser.Scene {
     }
 
     // ── НИЖНЯЯ ПАНЕЛЬ ─────────────────────────────────
-    this.add.text(W / 2 - 200, 576, `Ночь: ${this.night}`, {
+    this.add.text(W / 2 - 200, 576, t('over_night', { n: this.night }), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '15px', color: '#7a8599', resolution: RESOLUTION
     }).setOrigin(0.5);
 
-    this.add.text(W / 2 + 40, 576, `Итого: ${this.score} очков`, {
+    this.add.text(W / 2 + 40, 576, t('over_score', { n: this.score }), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '15px', color: '#e8a838', fontStyle: 'bold', resolution: RESOLUTION
     }).setOrigin(0, 0.5);
 
-    this.makeButton(W / 2 - 120, 632, '[ ЗАНОВО ]', '#e8a838', '#ffffff', () => {
+    this.makeButton(W / 2 - 120, 632, t('btn_restart'), '#e8a838', '#ffffff', () => {
       if (this.popup) return;
       SaveSystem.clear();
       this.cameras.main.fadeOut(300);
@@ -225,7 +225,7 @@ class GameOverScene extends Phaser.Scene {
       });
     });
 
-    this.makeButton(W / 2 + 120, 632, '[ МЕНЮ ]', '#7a8599', '#d4cfc8', () => {
+    this.makeButton(W / 2 + 120, 632, t('btn_menu'), '#7a8599', '#d4cfc8', () => {
       if (this.popup) return;
       SaveSystem.clear();
       this.cameras.main.fadeOut(300);
@@ -320,14 +320,14 @@ class GameOverScene extends Phaser.Scene {
 
     const HEADER_H = client ? 76 : 0;
     if (client) {
-      const nameC = this.add.text(PX + 20, PY + 14, `${client.name}, ${client.age} лет`, {
+      const nameC = this.add.text(PX + 20, PY + 14, t('client_name_age', { name: client.name, age: client.age }), {
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize: '14px', color: client.vip ? '#e8a838' : '#d4cfc8', fontStyle: 'bold', resolution: RESOLUTION
       });
-      const prefC = this.add.text(PX + 20, PY + 35, `Желает: ${client.tags_preferred.join(', ')}`, {
+      const prefC = this.add.text(PX + 20, PY + 35, t('client_wants', { tags: client.tags_preferred.join(', ') }), {
         fontFamily: "'IBM Plex Mono', monospace", fontSize: '12px', color: '#4caf82', resolution: RESOLUTION
       });
-      const forbC = this.add.text(PX + 20, PY + 53, `Запрет: ${client.tags_forbidden.join(', ')}`, {
+      const forbC = this.add.text(PX + 20, PY + 53, t('client_forbidden', { tags: client.tags_forbidden.join(', ') }), {
         fontFamily: "'IBM Plex Mono', monospace", fontSize: '12px', color: '#c94f4f', resolution: RESOLUTION
       });
       const divH = this.add.graphics();
@@ -341,7 +341,7 @@ class GameOverScene extends Phaser.Scene {
     const CARD_W   = (showAssigned && hasBest) ? (PW / 2 - 30) : (PW - 40);
 
     if (showAssigned) {
-      const labA = this.add.text(PX + 20, CARD_TOP - 14, 'НАЗНАЧЕНО:', {
+      const labA = this.add.text(PX + 20, CARD_TOP - 14, t('popup_assigned'), {
         fontFamily: "'IBM Plex Mono', monospace", fontSize: '10px', color: '#7a8599', resolution: RESOLUTION
       });
       this.popup.add(labA);
@@ -349,7 +349,7 @@ class GameOverScene extends Phaser.Scene {
 
       if (hasBest) {
         const midX = PX + PW / 2 + 10;
-        const labB = this.add.text(midX, CARD_TOP - 14, 'СТОИЛО ДАТЬ:', {
+        const labB = this.add.text(midX, CARD_TOP - 14, t('popup_should_give'), {
           fontFamily: "'IBM Plex Mono', monospace", fontSize: '10px', color: '#4caf82', resolution: RESOLUTION
         });
         this.popup.add(labB);
@@ -357,7 +357,7 @@ class GameOverScene extends Phaser.Scene {
       }
     } else {
       const labB = this.add.text(PX + 20, CARD_TOP - 14,
-        hasBest ? 'МОГ ПОДОЙТИ:' : 'ПОДХОДЯЩЕГО СНА НЕ БЫЛО', {
+        hasBest ? t('popup_could_fit') : t('popup_no_suitable'), {
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize: '10px', color: hasBest ? '#4caf82' : '#3a4a5e', resolution: RESOLUTION
       });
@@ -365,7 +365,7 @@ class GameOverScene extends Phaser.Scene {
       if (hasBest) this.drawDreamCard(PX + 20, CARD_TOP, CARD_W, CARD_H, bestDream, 'best');
     }
 
-    const closeHint = this.add.text(W / 2, PY + PH - 14, 'ESC или клик вне окна для закрытия', {
+    const closeHint = this.add.text(W / 2, PY + PH - 14, t('popup_close_hint2'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '11px', color: '#2e4057', resolution: RESOLUTION
     }).setOrigin(0.5);
@@ -374,7 +374,7 @@ class GameOverScene extends Phaser.Scene {
 
   drawDreamCard(x, y, w, h, dream, result) {
     if (!dream) {
-      this.popup.add(this.add.text(x + w / 2, y + h / 2, 'Нет данных', {
+      this.popup.add(this.add.text(x + w / 2, y + h / 2, t('popup_no_data'), {
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize: '13px', color: '#2e4057', resolution: RESOLUTION
       }).setOrigin(0.5));
@@ -409,7 +409,7 @@ class GameOverScene extends Phaser.Scene {
     this.popup.add([nameTxt, tagTxt, descTxt]);
 
     if (dream.buggy) {
-      this.popup.add(this.add.text(x + 12, y + h - 18, '⚠ ГЛЮЧНЫЙ', {
+      this.popup.add(this.add.text(x + 12, y + h - 18, t('dream_buggy_label'), {
         fontFamily: "'IBM Plex Mono', monospace", fontSize: '10px', color: '#c94f4f', resolution: RESOLUTION
       }));
     }

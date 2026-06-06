@@ -7,6 +7,7 @@ class RoomScene extends Phaser.Scene {
     this.night = data.night || 1;
     this.score = data.score || 0;
     this.state = 'overview';
+    this._transitioning = false;
   }
 
   create() {
@@ -84,7 +85,7 @@ class RoomScene extends Phaser.Scene {
       this.overview.add(boardZone);
       boardZone.on('pointerover', ptr => {
         this.tweens.add({ targets: boardGlow, alpha: 1, duration: dur(150) });
-        this._ovTooltip.setText('доска').setPosition(ptr.x + 16, ptr.y - 12).setVisible(true);
+        this._ovTooltip.setText(t('room_board')).setPosition(ptr.x + 16, ptr.y - 12).setVisible(true);
       });
       boardZone.on('pointermove', ptr => this._ovTooltip.setPosition(ptr.x + 16, ptr.y - 12));
       boardZone.on('pointerout', () => {
@@ -133,7 +134,7 @@ class RoomScene extends Phaser.Scene {
 
     tableZone.on('pointerover', ptr => {
       if (tableHoverImg) this.tweens.add({ targets: tableHoverImg, alpha: 1, duration: dur(150) });
-      this._ovTooltip.setText('рабочий стол').setPosition(ptr.x + 16, ptr.y - 12).setVisible(true);
+      this._ovTooltip.setText(t('room_table')).setPosition(ptr.x + 16, ptr.y - 12).setVisible(true);
     });
     tableZone.on('pointermove', ptr => this._ovTooltip.setPosition(ptr.x + 16, ptr.y - 12));
     tableZone.on('pointerout', () => {
@@ -154,7 +155,7 @@ class RoomScene extends Phaser.Scene {
     this.overview.add(this._ovTooltip);
 
     // Night label
-    this.overview.add(this.add.text(W / 2, 18, `НОЧЬ  ${this.night}`, {
+    this.overview.add(this.add.text(W / 2, 18, t('room_night', { n: this.night }), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: fs(13),
       color: '#7a8599',
@@ -183,19 +184,19 @@ class RoomScene extends Phaser.Scene {
     // Объекты: base — нормальный вид, light — hover.
     // zones — массив хит-зон; если не задан, создаётся одна зона по cx/cy/w/zoneH.
     const items = [
-      { base: 'book',     light: 'book_light',     label: 'журнал клиентов',
+      { base: 'book',     light: 'book_light',     label: t('room_journal'),
         cx: W*0.4909, cy: H*0.4882, w: W*0.2943, zoneH: H*0.5875,
         action: () => this.onBookClick() },
-      { base: 'phone',    light: 'phone_light',    label: 'телефон',
+      { base: 'phone',    light: 'phone_light',    label: t('room_phone'),
         cx: W*0.8277, cy: H*0.2319, w: W*0.2664, zoneH: H*0.4028,
         action: () => this.onPhoneClick() },
-      { base: 'bell',     light: 'bell_light',     label: 'начать ночь',
+      { base: 'bell',     light: 'bell_light',     label: t('room_bell'),
         cx: W*0.2039, cy: H*0.6778, w: W*0.1266, zoneH: H*0.2278,
         action: () => this.onBellClick() },
-      { base: 'ashtray',  light: 'ashtray_light',  label: 'пепельница',
+      { base: 'ashtray',  light: 'ashtray_light',  label: t('room_ashtray'),
         cx: W*0.7266, cy: H*0.5333, w: W*0.1047, zoneH: H*0.1833,
         action: () => {} },
-      { base: 'archives', light: 'archives_light', label: 'архив записок',
+      { base: 'archives', light: 'archives_light', label: t('room_archives'),
         cx: W*0.8406, cy: H*0.7715, w: W*0.3000, zoneH: H*0.4542,
         zones: [
           { cx: W*0.7703, cy: H*0.8278, w: W*0.1563, h: H*0.3000 },
@@ -255,7 +256,7 @@ class RoomScene extends Phaser.Scene {
     });
 
     // Back button
-    const backBtn = this.add.text(36, 28, '← назад', {
+    const backBtn = this.add.text(36, 28, t('btn_back'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: fs(14),
       color: '#7a8599',
@@ -279,16 +280,21 @@ class RoomScene extends Phaser.Scene {
   }
 
   enterCloseup() {
+    if (this._transitioning) return;
+    this._transitioning = true;
     this.state = 'closeup';
     this.cameras.main.fadeOut(200);
     this.cameras.main.once('camerafadeoutcomplete', () => {
       this.overview.setVisible(false);
       this.closeup.setVisible(true);
       this.cameras.main.fadeIn(200);
+      this.cameras.main.once('camerafadeincomplete', () => { this._transitioning = false; });
     });
   }
 
   exitCloseup() {
+    if (this._transitioning) return;
+    this._transitioning = true;
     this.state = 'overview';
     this.tooltip.setVisible(false);
     this.cameras.main.fadeOut(200);
@@ -296,12 +302,15 @@ class RoomScene extends Phaser.Scene {
       this.closeup.setVisible(false);
       this.overview.setVisible(true);
       this.cameras.main.fadeIn(200);
+      this.cameras.main.once('camerafadeincomplete', () => { this._transitioning = false; });
     });
   }
 
   onBellClick() {
+    if (this._transitioning) return;
+    this._transitioning = true;
+    this.input.enabled = false;
     this.tooltip.setVisible(false);
-    // Сохраняем checkpoint перед началом ночи
     const _cp = SaveSystem.load() || SaveSystem.defaultSave();
     SaveSystem.save({ ..._cp, current_night: this.night, total_score: this.score });
     this.cameras.main.fadeOut(300);
@@ -311,13 +320,13 @@ class RoomScene extends Phaser.Scene {
   }
 
   onBookClick() {
-    // Журнал → начать ночь (то же что колокольчик)
     this.onBellClick();
   }
 
   onArchivesClick() {
-    // Бумаги → архив записок
-    this.scene.launch('ArchiveScene');
+    if (this._transitioning) return;
+    this.input.enabled = false;
+    this.scene.launch('ArchiveScene', { from: 'RoomScene' });
   }
 
   onPhoneClick() {

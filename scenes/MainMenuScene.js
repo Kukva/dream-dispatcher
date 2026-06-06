@@ -12,14 +12,14 @@ class MainMenuScene extends Phaser.Scene {
     deco.lineBetween(0, 160, W, 160);
     deco.lineBetween(0, 580, W, 580);
 
-    this.add.text(W / 2, 100, 'DREAM DISPATCHER', {
+    this.add.text(W / 2, 100, t('main_title'), {
       fontFamily: "'Special Elite', cursive",
       fontSize: '64px',
       color: '#e8a838',
       resolution: RESOLUTION
     }).setOrigin(0.5);
 
-    this.add.text(W / 2, 135, 'Диспетчер сновидений', {
+    this.add.text(W / 2, 135, t('main_subtitle'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '16px',
       color: '#7a8599',
@@ -35,36 +35,38 @@ class MainMenuScene extends Phaser.Scene {
     const archiveUnlocked = meta.unlocked_conditions.includes('ach_ending_neutral')
       || meta.endings_seen.includes('neutral');
     const buttons = [
-      { label: 'НОВАЯ ИГРА',  color: '#e8a838', hover: '#ffffff', cb: () => {
+      { label: t('btn_new_game'),  color: '#e8a838', hover: '#ffffff', cb: () => {
+        this.input.enabled = false;
         SaveSystem.clear();
         this.cameras.main.fadeOut(300);
         this.cameras.main.once('camerafadeoutcomplete', () => {
           this.scene.start('DialogueScene', { key: 'intro', next: 'RoomScene', nextData: { night: 1, score: 0 } });
         });
       }},
-      { label: 'ПРОДОЛЖИТЬ', color: hasSave ? '#7a8599' : '#2e4057', hover: hasSave ? '#d4cfc8' : '#2e4057', cb: () => {
+      { label: t('btn_continue'), color: hasSave ? '#7a8599' : '#2e4057', hover: hasSave ? '#d4cfc8' : '#2e4057', cb: () => {
         if (!hasSave) return;
+        this.input.enabled = false;
         const save = SaveSystem.load();
         this.cameras.main.fadeOut(300);
         this.cameras.main.once('camerafadeoutcomplete', () => {
           this.scene.start('RoomScene', { night: save.current_night, score: save.total_score });
         });
       }},
-      { label: 'ДОСТИЖЕНИЯ', color: '#7a8599', hover: '#d4cfc8', cb: () => {
+      { label: t('btn_achievements'), color: '#7a8599', hover: '#d4cfc8', cb: () => {
         if (this._achOpen) return;
         this._achOpen = true;
         this.scene.launch('AchievementsScene', { from: 'MainMenuScene' });
         this.scene.bringToTop('AchievementsScene');
       }},
-      { label: 'НАСТРОЙКИ',  color: '#7a8599', hover: '#d4cfc8', cb: () => {
+      { label: t('btn_settings'),  color: '#7a8599', hover: '#d4cfc8', cb: () => {
         this.input.enabled = false;
         this.scene.launch('SettingsScene', { from: 'MainMenuScene' });
       }},
-      { label: 'ОБ ИГРЕ',    color: '#7a8599', hover: '#d4cfc8', cb: () => {
+      { label: t('btn_about'),    color: '#7a8599', hover: '#d4cfc8', cb: () => {
         this.input.enabled = false;
         this.scene.launch('AboutScene', { from: 'MainMenuScene' });
       }},
-      { label: 'АРХИВ',
+      { label: t('btn_archive'),
         color: archiveUnlocked ? '#7a8599' : '#3a1515',
         hover: archiveUnlocked ? '#d4cfc8' : '#3a1515',
         cb: () => {
@@ -79,7 +81,7 @@ class MainMenuScene extends Phaser.Scene {
     const descY    = blockTop + DESC_H / 2;
     const btn1Y    = blockTop + DESC_H + BTN_GAP + HALF_BTN;
 
-    this.add.text(W / 2, descY, 'Каждую ночь — новые клиенты.\nКаждый сон — ответственность.', {
+    this.add.text(W / 2, descY, t('main_desc'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '18px',
       color: '#4a5568',
@@ -91,7 +93,7 @@ class MainMenuScene extends Phaser.Scene {
     buttons.forEach((btn, i) => {
       const btnY = Math.round(btn1Y + BTN_STEP * i);
       const refs = this.makeButton(W / 2, btnY, btn.label, btn.color, btn.hover, btn.cb);
-      if (btn.label === 'АРХИВ' && !archiveUnlocked) {
+      if (btn.label === t('btn_archive') && !archiveUnlocked) {
         refs.lBrace.setAlpha(0);
         refs.rBrace.setAlpha(0);
         refs.lbl.setAlpha(0);
@@ -117,7 +119,32 @@ class MainMenuScene extends Phaser.Scene {
       }
     });
 
-    this.add.text(W / 2, 650, 'мышь: клик для выбора / перетащить сон на клиента', {
+    // Lang switcher — по центру между нижней линией и подсказкой
+    const langY = 610;
+    const LANG_GAP = 48; // расстояние между кнопками
+    const langs = LocaleSystem.langs;
+    const totalLangW = langs.length * LANG_GAP - LANG_GAP / 2;
+    langs.forEach((lang, i) => {
+      const isActive = LocaleSystem.lang === lang;
+      const lx = W / 2 - totalLangW / 2 + i * LANG_GAP;
+      if (i > 0) {
+        this.add.text(lx - LANG_GAP / 2, langY, '·', {
+          fontFamily: "'IBM Plex Mono', monospace",
+          fontSize: '13px', color: '#2e4057', resolution: RESOLUTION
+        }).setOrigin(0.5);
+      }
+      const btn = this.add.text(lx, langY, lang.toUpperCase(), {
+        fontFamily: "'IBM Plex Mono', monospace",
+        fontSize: '13px',
+        color: isActive ? '#e8a838' : '#2e4057',
+        resolution: RESOLUTION
+      }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+      btn.on('pointerover', () => { if (!isActive) btn.setColor('#7a8599'); });
+      btn.on('pointerout',  () => { if (!isActive) btn.setColor('#2e4057'); });
+      btn.on('pointerdown', () => { LocaleSystem.setLang(lang); this.scene.restart(); });
+    });
+
+    this.add.text(W / 2, 650, t('main_hint'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '13px',
       color: '#2e4057',
@@ -144,7 +171,7 @@ class MainMenuScene extends Phaser.Scene {
     div.style.justifyContent = 'space-between';
     div.style.alignItems     = 'center';
     div.style.boxSizing      = 'border-box';
-    div.innerHTML = '<span>[</span><span>АРХИВ</span><span>]</span>';
+    div.innerHTML = `<span>[</span><span>${t('btn_archive')}</span><span>]</span>`;
     document.body.appendChild(div);
     this._archiveGlitchDiv = div;
 

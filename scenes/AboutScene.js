@@ -17,12 +17,12 @@ class AboutScene extends Phaser.Scene {
     deco.lineBetween(0, 108, W, 108);
     deco.lineBetween(0, 640, W, 640);
 
-    this.add.text(W / 2, 44, 'ОБ ИГРЕ', {
+    this.add.text(W / 2, 44, t('about_title'), {
       fontFamily: "'Special Elite', cursive",
       fontSize: '48px', color: '#e8a838', resolution: RESOLUTION
     }).setOrigin(0.5);
 
-    this.add.text(W / 2, 85, 'СПРАВОЧНИК ДИСПЕТЧЕРА', {
+    this.add.text(W / 2, 85, t('about_handbook'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '12px', color: '#2e4057', letterSpacing: 3, resolution: RESOLUTION
     }).setOrigin(0.5);
@@ -39,21 +39,21 @@ class AboutScene extends Phaser.Scene {
 
     let ly = COL_Y;
 
-    ly = this._section(L_X, ly, 'КАК ИГРАТЬ');
+    ly = this._section(L_X, ly, t('about_how_to_play_header'));
     ly = this._body(L_X, ly, [
-      'Слева — очередь клиентов, справа — склад снов.',
-      'Кликни на клиента, затем на подходящий сон.',
-      'Можно перетащить сон прямо на карточку клиента.',
-      'На всё — ограниченное время. Таймер не ждёт.'
+      t('about_how_to_play_1'),
+      t('about_how_to_play_2'),
+      t('about_how_to_play_3'),
+      t('about_how_to_play_4')
     ], COL_W);
 
     ly += 18;
-    ly = this._section(L_X, ly, 'ТЕГИ');
+    ly = this._section(L_X, ly, t('about_tags_header'));
     ly = this._body(L_X, ly, [], COL_W);
     [
-      { text: '+ Желаемые теги: +10 очков за каждое совпадение', color: '#4caf82' },
-      { text: '− Запрещённые теги: −15 очков за каждое совпадение', color: '#c94f4f' },
-      { text: 'Смотри теги клиента внизу экрана при его выборе.', color: '#7a8599' }
+      { text: t('about_tags_plus'),  color: '#4caf82' },
+      { text: t('about_tags_minus'), color: '#c94f4f' },
+      { text: t('about_tags_hint'),  color: '#7a8599' }
     ].forEach(l => {
       this.add.text(L_X, ly, l.text, {
         fontFamily: "'IBM Plex Mono', monospace",
@@ -63,11 +63,11 @@ class AboutScene extends Phaser.Scene {
     });
 
     ly += 18;
-    ly = this._section(L_X, ly, 'РЕЗУЛЬТАТЫ');
+    ly = this._section(L_X, ly, t('about_results_header'));
     [
-      { label: 'ОТЛИЧНО', sub: 'score ≥ 20  →  +30 очков', col: '#4caf82' },
-      { label: 'НЕПЛОХО', sub: 'score > 0   →  +10 очков', col: '#d4cfc8' },
-      { label: 'ПРОВАЛ',  sub: 'score ≤ 0   →   0 очков, штраф', col: '#c94f4f' }
+      { label: t('about_result_excellent_label'), sub: t('about_result_excellent_sub'), col: '#4caf82' },
+      { label: t('about_result_ok_label'),        sub: t('about_result_ok_sub'),        col: '#d4cfc8' },
+      { label: t('about_result_fail_label'),      sub: t('about_result_fail_sub'),      col: '#c94f4f' }
     ].forEach(r => {
       this.add.text(L_X, ly, r.label, {
         fontFamily: "'IBM Plex Mono', monospace",
@@ -81,29 +81,29 @@ class AboutScene extends Phaser.Scene {
     });
 
     ly += 18;
-    ly = this._section(L_X, ly, 'ШТРАФЫ И ТАЙМЕР');
+    ly = this._section(L_X, ly, t('about_penalty_timer_header'));
     ly = this._body(L_X, ly, [
-      '3 провала подряд — смена заканчивается досрочно.',
-      'Если таймер истёк и есть необслуженные клиенты —',
-      'тоже конец. Один провал прерывает серию штрафов.',
+      t('about_penalty_1'),
+      t('about_penalty_2'),
+      t('about_penalty_3')
     ], COL_W);
 
     ly += 12;
 
     // АРХИВ ЗАПИСОК — в левой колонке
     if (unlocked) {
-      ly = this._section(L_X, ly, 'АРХИВ ЗАПИСОК');
+      ly = this._section(L_X, ly, t('about_archive_header'));
       ly = this._body(L_X, ly, [
-        'Бюро хранит записки предыдущего диспетчера.',
-        'Они выпадают после ночей или при особых событиях.',
-        'Доступен в главном меню. Всего 15 записок.'
+        t('about_archive_1'),
+        t('about_archive_2'),
+        t('about_archive_3')
       ], COL_W);
     } else {
       const ly0 = ly;
-      ly = this._lockedSectionBlock(L_X, ly, 'АРХИВ ЗАПИСОК', [
-        'Бюро хранит записки предыдущего диспетчера.',
-        'Они выпадают после ночей или при особых событиях.',
-        'Доступен в главном меню. Всего 15 записок.'
+      ly = this._lockedSectionBlock(L_X, ly, t('about_archive_header'), [
+        t('about_archive_1'),
+        t('about_archive_2'),
+        t('about_archive_3')
       ]);
       this._applyVariantC(L_X, ly0, ly);
     }
@@ -112,13 +112,13 @@ class AboutScene extends Phaser.Scene {
 
     let ry = COL_Y;
 
-    ry = this._section(R_X, ry, 'ТИПЫ СНОВ');
+    ry = this._section(R_X, ry, t('about_dream_types_header'));
 
     [
-      { label: 'Обычный',    color: '#d4cfc8',
-        lines: ['Стандартный матчинг по тегам. Результат', 'зависит от совпадений с предпочтениями клиента.'] },
-      { label: '⚠ ГЛЮЧНЫЙ', color: '#c94f4f',
-        lines: ['Результат случайный: от −20 до +20.', 'Иногда спасёт — иногда нет.'] }
+      { label: t('about_dream_normal_label'), color: '#d4cfc8',
+        lines: [t('about_dream_normal_line_1'), t('about_dream_normal_line_2')] },
+      { label: t('about_dream_buggy_label'),  color: '#c94f4f',
+        lines: [t('about_dream_buggy_line_1'), t('about_dream_buggy_line_2')] }
     ].forEach(d => {
       this.add.text(R_X, ry, d.label, {
         fontFamily: "'IBM Plex Mono', monospace",
@@ -137,13 +137,12 @@ class AboutScene extends Phaser.Scene {
 
     // ★ ОСОБЫЙ — locked until neutral ending
     if (unlocked) {
-      this.add.text(R_X, ry, '★ ОСОБЫЙ', {
+      this.add.text(R_X, ry, t('about_dream_special_label'), {
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize: '13px', color: '#e8a838', fontStyle: 'bold', resolution: RESOLUTION
       });
       ry += 19;
-      ['Появляется после первого прохождения.',
-       'Всегда «Отлично» — при назначении требует подтверждения.'].forEach(line => {
+      [t('about_dream_special_line_1'), t('about_dream_special_line_2')].forEach(line => {
         this.add.text(R_X + 14, ry, line, {
           fontFamily: "'IBM Plex Mono', monospace",
           fontSize: '12px', color: '#7a8599', resolution: RESOLUTION
@@ -153,9 +152,9 @@ class AboutScene extends Phaser.Scene {
       ry += 10;
     } else {
       const ry0 = ry;
-      ry = this._lockedEntry(R_X, ry, '★ ОСОБЫЙ', [
-        'Появляется после первого прохождения.',
-        'Всегда «Отлично» — при назначении требует подтверждения.'
+      ry = this._lockedEntry(R_X, ry, t('about_dream_special_label'), [
+        t('about_dream_special_line_1'),
+        t('about_dream_special_line_2')
       ]);
       this._applyVariantC(R_X, ry0, ry, 460);
     }
@@ -164,34 +163,34 @@ class AboutScene extends Phaser.Scene {
 
     // ОСОБЫЙ ПРОТОКОЛ — locked until neutral ending
     if (unlocked) {
-      ry = this._section(R_X, ry, 'ОСОБЫЙ ПРОТОКОЛ');
+      ry = this._section(R_X, ry, t('about_special_protocol_header'));
       ry = this._body(R_X, ry, [
-        'С новой игры появляется сон «★ ОСОБЫЙ».',
-        'Он всегда даёт «Отлично», но требует подтверждения.',
-        'Три отказа подряд — Рина предложит убрать его навсегда.',
-        'Выбор влияет на концовку после 10-й ночи.'
+        t('about_protocol_1'),
+        t('about_protocol_2'),
+        t('about_protocol_3'),
+        t('about_protocol_4')
       ], COL_W);
     } else {
       const ry0 = ry;
-      ry = this._lockedSectionBlock(R_X, ry, 'ОСОБЫЙ ПРОТОКОЛ', [
-        'С новой игры появляется сон «★ ОСОБЫЙ».',
-        'Он всегда даёт «Отлично», но требует подтверждения.',
-        'Три отказа подряд — Рина предложит убрать его навсегда.',
-        'Выбор влияет на концовку после 10-й ночи.'
+      ry = this._lockedSectionBlock(R_X, ry, t('about_special_protocol_header'), [
+        t('about_protocol_1'),
+        t('about_protocol_2'),
+        t('about_protocol_3'),
+        t('about_protocol_4')
       ]);
       this._applyVariantC(R_X, ry0, ry);
     }
 
     ry += 14;
 
-    ry = this._section(R_X, ry, 'КОНЦОВКА');
+    ry = this._section(R_X, ry, t('about_ending_header'));
     ry = this._body(R_X, ry, [
-      'После 10 ночей — финальный отчёт с рангом D→S.',
-      'Три варианта финала — зависит от твоих выборов.'
+      t('about_ending_1'),
+      t('about_ending_2')
     ], COL_W);
 
     // ── CLOSE BUTTON ──────────────────────────────────────
-    const closeBtn = this.add.text(W / 2, 668, '[ ЗАКРЫТЬ ]', {
+    const closeBtn = this.add.text(W / 2, 668, t('btn_close'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '24px', color: '#7a8599', resolution: RESOLUTION
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });

@@ -89,7 +89,7 @@ class DialogueScene extends Phaser.Scene {
       resolution: RESOLUTION
     }).setOrigin(1, 1);
 
-    this.nextBtn = this.add.text(W / 2, TY + TH + 50, '[ ДАЛЕЕ ]', {
+    this.nextBtn = this.add.text(W / 2, TY + TH + 50, t('dlg_next'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '22px',
       color: '#e8a838',
@@ -100,7 +100,7 @@ class DialogueScene extends Phaser.Scene {
     this.nextBtn.on('pointerout',  () => this.nextBtn.setColor('#e8a838'));
     this.nextBtn.on('pointerdown', () => this.advance());
 
-    const skipBtn = this.add.text(1240, 680, 'пропустить', {
+    const skipBtn = this.add.text(1240, 680, t('dlg_skip'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '13px',
       color: '#2e4057',
@@ -127,7 +127,7 @@ class DialogueScene extends Phaser.Scene {
     const line = this.lines[index];
     this.speakerText.setText(line.speaker || '');
     this.lineIndicator.setText(`${index + 1} / ${this.lines.length}`);
-    this.nextBtn.setText(index === this.lines.length - 1 ? '[ НАЧАТЬ ]' : '[ ДАЛЕЕ ]');
+    this.nextBtn.setText(index === this.lines.length - 1 ? t('dlg_start') : t('dlg_next'));
     this.typeText(line.text || '');
   }
 

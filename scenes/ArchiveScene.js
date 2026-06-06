@@ -40,17 +40,17 @@ class ArchiveScene extends Phaser.Scene {
     deco.lineBetween(DIV_X, TOP, DIV_X, BOT);
 
     // ── HEADER ──────────────────────────────────────
-    this.add.text(LIST_W / 2, 44, 'АРХИВ', {
+    this.add.text(LIST_W / 2, 44, t('arc_title'), {
       fontFamily: "'Special Elite', cursive",
       fontSize: '38px', color: '#e8a838', resolution: RESOLUTION
     }).setOrigin(0.5);
 
-    this.add.text(LIST_W / 2, 82, `М.   ·   ${found.length} / ${allNotes.length}`, {
+    this.add.text(LIST_W / 2, 82, t('arc_progress', { found: found.length, total: allNotes.length }), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '11px', color: '#2e4057', letterSpacing: 2, resolution: RESOLUTION
     }).setOrigin(0.5);
 
-    this.add.text(LIST_W + (W - LIST_W) / 2, 62, 'ЗАПИСКИ ПРЕДШЕСТВЕННИКА', {
+    this.add.text(LIST_W + (W - LIST_W) / 2, 62, t('arc_header'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '11px', color: '#2e4057', letterSpacing: 3, resolution: RESOLUTION
     }).setOrigin(0.5);
@@ -97,7 +97,7 @@ class ArchiveScene extends Phaser.Scene {
     }
 
     // ── BACK BUTTON ──────────────────────────────
-    const back = this.add.text(LIST_W / 2, 688, '[ НАЗАД ]', {
+    const back = this.add.text(LIST_W / 2, 688, t('btn_arc_back'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '20px', color: '#7a8599', resolution: RESOLUTION
     }).setOrigin(0.5).setDepth(20).setInteractive({ useHandCursor: true });
@@ -126,7 +126,7 @@ class ArchiveScene extends Phaser.Scene {
     this._listContainer.add(title);
 
     const hintColor = isFount ? '#4a5568' : '#1e2d3a';
-    const hintTxt = isFount ? 'М.' : '—';
+    const hintTxt = isFount ? t('arc_found_dot') : '—';
     const hint = this.add.text(PAD, rowY + 32, hintTxt, {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '10px', color: hintColor, resolution: RESOLUTION
@@ -183,7 +183,7 @@ class ArchiveScene extends Phaser.Scene {
     if (!note) {
       // Placeholder
       this._detailContainer.add(this.add.text(DX + DW / 2, TOP + VH / 2,
-        'Выберите запись из списка', {
+        t('arc_placeholder'), {
           fontFamily: "'IBM Plex Mono', monospace",
           fontSize: '14px', color: '#1e2d3a', resolution: RESOLUTION
         }).setOrigin(0.5));
@@ -231,14 +231,14 @@ class ArchiveScene extends Phaser.Scene {
       cy += 44;
 
       this._detailContainer.add(this.add.text(DX, cy,
-        'Эта запись ещё не найдена.', {
+        t('arc_not_found'), {
           fontFamily: "'IBM Plex Mono', monospace",
           fontSize: '13px', color: '#2e4057', resolution: RESOLUTION
         }));
       cy += 28;
 
       this._detailContainer.add(this.add.text(DX, cy,
-        `Условие: ${note.unlock_hint || '—'}`, {
+        t('arc_unlock_hint', { hint: note.unlock_hint || '—' }), {
           fontFamily: "'IBM Plex Mono', monospace",
           fontSize: '13px', color: '#3a4a5e',
           wordWrap: { width: DW }, resolution: RESOLUTION
@@ -248,7 +248,7 @@ class ArchiveScene extends Phaser.Scene {
     // Unlock hint footer (for found notes too)
     if (isFount) {
       this._detailContainer.add(this.add.text(DX, TOP + VH - 14,
-        `Условие: ${note.unlock_hint || '—'}`, {
+        t('arc_unlock_hint', { hint: note.unlock_hint || '—' }), {
           fontFamily: "'IBM Plex Mono', monospace",
           fontSize: '11px', color: '#1e2d3a', resolution: RESOLUTION
         }));

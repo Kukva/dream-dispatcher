@@ -19,17 +19,17 @@ class PauseScene extends Phaser.Scene {
     border.fillStyle(0x1a2233, 0.95);
     border.fillRect(W / 2 - 200, 162, 400, 388);
 
-    this.add.text(W / 2, 210, 'ПАУЗА', {
+    this.add.text(W / 2, 210, t('pause_title'), {
       fontFamily: "'Special Elite', cursive",
       fontSize: '40px',
       color: '#e8a838',
       resolution: RESOLUTION
     }).setOrigin(0.5);
 
-    this.makeButton(W / 2, 285, 'ПРОДОЛЖИТЬ',  '#d4cfc8', '#e8a838', () => this.resume());
-    this.makeButton(W / 2, 345, 'ДОСТИЖЕНИЯ',  '#d4cfc8', '#e8a838', () => this.openAchievements());
-    this.makeButton(W / 2, 405, 'НАСТРОЙКИ',   '#d4cfc8', '#e8a838', () => this.openSettings());
-    this.makeButton(W / 2, 465, 'ВЫЙТИ В МЕНЮ','#d4cfc8', '#e8a838', () => this.showConfirm());
+    this.makeButton(W / 2, 285, t('pause_resume'),    '#d4cfc8', '#e8a838', () => this.resume());
+    this.makeButton(W / 2, 345, t('btn_achievements'), '#d4cfc8', '#e8a838', () => this.openAchievements());
+    this.makeButton(W / 2, 405, t('btn_settings'),     '#d4cfc8', '#e8a838', () => this.openSettings());
+    this.makeButton(W / 2, 465, t('pause_exit'),       '#d4cfc8', '#e8a838', () => this.showConfirm());
 
     // Группа подтверждения (скрыта по умолчанию)
     this.confirmGroup = this.add.container(W / 2, H / 2 + 80).setVisible(false);
@@ -40,7 +40,7 @@ class PauseScene extends Phaser.Scene {
     cfBg.lineStyle(2, 0xc94f4f);
     cfBg.strokeRect(-280, -80, 560, 160);
 
-    const cfText = this.add.text(0, -45, 'Прогресс ночи будет потерян.\nПродолжить?', {
+    const cfText = this.add.text(0, -45, t('pause_confirm'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '17px',
       color: '#d4cfc8',
@@ -49,7 +49,7 @@ class PauseScene extends Phaser.Scene {
       resolution: RESOLUTION
     }).setOrigin(0.5);
 
-    const yesBtn = this.add.text(-80, 30, '[ ДА ]', {
+    const yesBtn = this.add.text(-80, 30, t('btn_yes'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '22px',
       color: '#c94f4f',
@@ -59,7 +59,7 @@ class PauseScene extends Phaser.Scene {
     yesBtn.on('pointerout', () => yesBtn.setColor('#c94f4f'));
     yesBtn.on('pointerdown', () => this.quit());
 
-    const noBtn = this.add.text(80, 30, '[ НЕТ ]', {
+    const noBtn = this.add.text(80, 30, t('btn_no'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '22px',
       color: '#7a8599',

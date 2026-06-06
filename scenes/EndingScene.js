@@ -55,7 +55,7 @@ class EndingScene extends Phaser.Scene {
     deco.lineBetween(0, 580, W, 580);
 
     // ── HEADER ──────────────────────────────────────
-    this.add.text(W / 2, 78, 'КОНЕЦ СМЕНЫ', {
+    this.add.text(W / 2, 78, t('ending_title'), {
       fontFamily: "'Special Elite', cursive",
       fontSize:   '56px',
       color:      '#e8a838',
@@ -63,11 +63,11 @@ class EndingScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     const SUBTITLES = {
-      neutral:    'БЮРО СНОВИДЕНИЙ ЗАКРЫТО',
-      control:    'ПРОТОКОЛ ПРИНЯТ',
-      resistance: 'ПРОТОКОЛ ОТКЛОНЁН'
+      neutral:    t('ending_sub_neutral'),
+      control:    t('ending_sub_control'),
+      resistance: t('ending_sub_resistance')
     };
-    this.add.text(W / 2, 133, `НОЧЬ ${this.night}  ·  ${SUBTITLES[endingType]}`, {
+    this.add.text(W / 2, 133, t('ending_night_line', { n: this.night, sub: SUBTITLES[endingType] }), {
       fontFamily:    "'IBM Plex Mono', monospace",
       fontSize:      '13px',
       color:         '#2e4057',
@@ -104,25 +104,25 @@ class EndingScene extends Phaser.Scene {
     // ── RINA QUOTE (три варианта по типу концовки) ──
     const RINA_END = {
       neutral: {
-        S: '«Десять ночей без единой настоящей ошибки.\nМне стоит побеспокоиться о своём месте.»',
-        A: '«Хорошая работа. Почти безупречно.\nЗавтра — снова.»',
-        B: '«Справился. Но что-то в этом городе снов\nтебя ещё не отпускает.»',
-        C: '«Десять ночей. Многие клиенты уйдут\nс тем, с чем пришли.»',
-        D: '«Ты добрался до конца.\nЭто уже что-то.»'
+        S: t('ending_rina_neutral_S'),
+        A: t('ending_rina_neutral_A'),
+        B: t('ending_rina_neutral_B'),
+        C: t('ending_rina_neutral_C'),
+        D: t('ending_rina_neutral_D')
       },
       control: {
-        S: '«Образцово. Протокол применён верно.\nРуководство очень довольно.»',
-        A: '«Эффективность на высоте. Отчёты ушли.\nТе, кому нужно, уже знают.»',
-        B: '«Результат принят. Протокол сработал.\nМожно лучше — но направление верное.»',
-        C: '«Протокол применён. Это главное.\nОстальное — рабочие моменты.»',
-        D: '«Вы выбрали протокол. Это зафиксировано.\nОстальное — детали.»'
+        S: t('ending_rina_control_S'),
+        A: t('ending_rina_control_A'),
+        B: t('ending_rina_control_B'),
+        C: t('ending_rina_control_C'),
+        D: t('ending_rina_control_D')
       },
       resistance: {
-        S: '«Работа отличная. И всё же —\nкто-то там, наверху, запомнил ваши отказы.»',
-        A: '«Хорошо. Протокол не применялся.\nНекоторые считают это достоинством.»',
-        B: '«Справились. Три отказа —\nтри записи в другом архиве.»',
-        C: '«Протокол пролежал нетронутым.\nЧто-то изменилось. Не здесь.»',
-        D: '«Вы отказывались. Снова и снова.\nГде-то это зафиксировано.»'
+        S: t('ending_rina_resistance_S'),
+        A: t('ending_rina_resistance_A'),
+        B: t('ending_rina_resistance_B'),
+        C: t('ending_rina_resistance_C'),
+        D: t('ending_rina_resistance_D')
       }
     };
 
@@ -137,11 +137,11 @@ class EndingScene extends Phaser.Scene {
 
     // ── STATS LINE ──────────────────────────────────
     const parts = [
-      { text: `${this.night} ночей`,          color: '#4a5568' },
-      { text: '  ·  ',                         color: '#2e4057' },
-      { text: `${totalExcellent} отличных`,   color: '#4caf82' },
-      { text: '  ·  ',                         color: '#2e4057' },
-      { text: `${this.score} очков`,           color: '#e8a838' }
+      { text: t('ending_stats_nights',    { n: this.night }),    color: '#4a5568' },
+      { text: '  ·  ',                                            color: '#2e4057' },
+      { text: t('ending_stats_excellent', { n: totalExcellent }), color: '#4caf82' },
+      { text: '  ·  ',                                            color: '#2e4057' },
+      { text: t('ending_stats_score',     { n: this.score }),    color: '#e8a838' }
     ];
     const statObjs = parts.map(p => this.add.text(0, 400, p.text, {
       fontFamily: "'IBM Plex Mono', monospace",
@@ -159,9 +159,9 @@ class EndingScene extends Phaser.Scene {
     divGfx.lineBetween(W / 2 - 220, 425, W / 2 + 220, 425);
 
     const CLOSING = {
-      neutral:    'Бюро сновидений закрыто до следующей смены.',
-      control:    'Ваши данные переданы в архив управления.',
-      resistance: 'Ваш выбор сохранён. Не здесь.'
+      neutral:    t('ending_close_neutral'),
+      control:    t('ending_close_control'),
+      resistance: t('ending_close_resistance')
     };
     this.add.text(W / 2, 443, CLOSING[endingType], {
       fontFamily: "'IBM Plex Mono', monospace",
@@ -171,7 +171,7 @@ class EndingScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     // ── BUTTONS ─────────────────────────────────────
-    this.makeButton(W / 2, 516, '[ ГЛАВНОЕ МЕНЮ ]', '#e8a838', '#ffffff', () => {
+    this.makeButton(W / 2, 516, t('btn_main_menu_full'), '#e8a838', '#ffffff', () => {
       this.cameras.main.fadeOut(300);
       this.cameras.main.once('camerafadeoutcomplete', () => {
         SaveSystem.clear();
@@ -179,7 +179,7 @@ class EndingScene extends Phaser.Scene {
       });
     });
 
-    this.makeButton(W / 2, 562, '[ СЫГРАТЬ СНОВА ]', '#7a8599', '#d4cfc8', () => {
+    this.makeButton(W / 2, 562, t('btn_play_again'), '#7a8599', '#d4cfc8', () => {
       this.cameras.main.fadeOut(300);
       this.cameras.main.once('camerafadeoutcomplete', () => {
         SaveSystem.clear();

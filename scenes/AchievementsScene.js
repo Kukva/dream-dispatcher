@@ -24,7 +24,7 @@ class AchievementsScene extends Phaser.Scene {
     deco.lineBetween(0, GRID_BOT, W, GRID_BOT);
 
     // ── HEADER ────────────────────────────────────────────
-    this.add.text(W / 2, 48, 'ДОСТИЖЕНИЯ', {
+    this.add.text(W / 2, 48, t('btn_achievements'), {
       fontFamily: "'Special Elite', cursive",
       fontSize: '48px',
       color: '#e8a838',
@@ -36,7 +36,7 @@ class AchievementsScene extends Phaser.Scene {
     this._unlockedIds   = unlockedIds;
     const unlocked      = unlockedIds.length;
 
-    this.add.text(W / 2, 95, `${unlocked} / ${achievements.length} разблокировано`, {
+    this.add.text(W / 2, 95, t('ach_unlocked_count', { n: unlocked, total: achievements.length }), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '13px',
       color: '#4a5568',
@@ -92,7 +92,7 @@ class AchievementsScene extends Phaser.Scene {
     }
 
     // ── BACK BUTTON ───────────────────────────────────────
-    const back = this.add.text(W / 2, 665, '[ НАЗАД ]', {
+    const back = this.add.text(W / 2, 665, t('btn_arc_back'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '22px',
       color: '#7a8599',
@@ -216,7 +216,7 @@ class AchievementsScene extends Phaser.Scene {
       }).setOrigin(0.5, 0).setAlpha(0);
 
       const canClick = this._canClickAberration(ach);
-      const hintLbl = this.add.text(cx, y + h - 16, '[ кликни ]', {
+      const hintLbl = this.add.text(cx, y + h - 16, t('ach_click_hint'), {
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize: '9px', color: '#2e4057', resolution: RESOLUTION
       }).setOrigin(0.5, 0.5).setAlpha(canClick ? 1 : 0);
@@ -375,7 +375,7 @@ class AchievementsScene extends Phaser.Scene {
         wordWrap: { width: w - 20 }, align: 'center', resolution: RESOLUTION
       }).setOrigin(0.5, 0));
 
-      objs.push(this.add.text(cx, y + h - 16, 'заблокировано', {
+      objs.push(this.add.text(cx, y + h - 16, t('ach_locked'), {
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize: '9px', color: '#1e2d45', resolution: RESOLUTION
       }).setOrigin(0.5, 0.5));

@@ -21,7 +21,7 @@ class BootScene extends Phaser.Scene {
 
     const bar = this.add.graphics();
 
-    const loadText = this.add.text(cx, cy + 24, 'загрузка...', {
+    const loadText = this.add.text(cx, cy + 24, t('boot_loading'), {
       fontFamily: "'IBM Plex Mono', monospace",
       fontSize: '13px',
       color: '#7a8599',
@@ -35,7 +35,7 @@ class BootScene extends Phaser.Scene {
     });
 
     this.load.on('complete', () => {
-      loadText.setText('готово');
+      loadText.setText(t('boot_done'));
     });
 
     this.load.json('clients',           'data/clients.json');
