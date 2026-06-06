@@ -1,14 +1,10 @@
 # Dream Dispatcher — Диспетчер Сновидений
 
-![Dream Dispatcher](docs/maybe_main_menu.png)
-
 > *Каждую ночь — новые клиенты. Каждый сон — ответственность.*  
 > *Every night — new clients. Every dream — a responsibility.*
 
 Браузерная тайм-менеджмент игра с нарративом на **Phaser 3**.  
 Вы — ночной диспетчер Бюро Сновидений. Назначайте снам клиентов до истечения таймера.
-
-🌐 **[Играть на itch.io](https://itch.io)** *(ссылка)*
 
 ---
 
